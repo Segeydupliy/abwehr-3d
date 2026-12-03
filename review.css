@@ -2,7 +2,10 @@
    шрифт Onest, квадратні білі картки з м'якою тінню, помаранчевий лише для головної дії. */
 :root { --rv-accent: var(--accent, #ee762f); --rv-ink: var(--ink, #171b26); --rv-mute: #8e9197; --rv-line: var(--line, #e6e6e8);
   --rv-shadow: 0 12px 34px rgba(23,27,38,.10), 0 1px 0 rgba(23,27,38,.03); --rv-f: var(--f-body, "Onest", system-ui, sans-serif); }
-.rv-top { position: fixed; left: 50%; top: var(--pad-t, 18px); transform: translateX(-50%); z-index: 60; display: flex; gap: 0; box-shadow: var(--rv-shadow); }
+/* the two buttons sit in the left column under the logo (as wide as the menu), clear of the door */
+.rv-top { position: fixed; left: var(--pad-l, 18px); top: calc(var(--pad-t, 18px) + var(--menuw, 240px) * 0.198 + 18px); width: var(--menuw, 240px);
+  z-index: 60; display: flex; gap: 0; box-shadow: var(--rv-shadow); }
+.rv-top > * { flex: 1; justify-content: center; }
 .rv-back, .rv-fab { display: inline-flex; align-items: center; gap: 10px; height: 42px; padding: 0 18px; border: 0; background: #fff; color: var(--rv-ink);
   font: 500 14px/1 var(--rv-f); text-decoration: none; cursor: pointer; }
 .rv-back { border-right: 1px solid var(--rv-line); color: var(--rv-mute); }
@@ -92,5 +95,6 @@ body.rv-open .rv-top { display: none; }
 body.rv-drawing .rv-top, body.rv-drawing .rv-pins { display: none; }
 @media (max-width: 760px) {
   .rv-panel { top: auto; height: 84vh; width: 100vw; transform: translateY(105%); }
-  .rv-top { top: auto; bottom: 12px; }
+  .rv-top { top: auto; bottom: 12px; left: 50%; transform: translateX(-50%); width: auto; }
+  .rv-top > * { flex: none; }
 }
