@@ -115,12 +115,13 @@
     const D = window.__door; if (!D) return;
     const src = D.renderer.domElement, r = src.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
     const W = innerWidth, H = innerHeight;
-    const cv = $('canvas', { class: 'rv-draw-cv' }); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    const cv = $('canvas', { class: 'rv-draw-cv' });
+    window.__doorPaused = true;                       // the 3D view stops rendering while the pencil is open (it lagged otherwise) cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const g = cv.getContext('2d', { desynchronized: true }); g.scale(dpr, dpr);
     g.fillStyle = '#f4f4f2'; g.fillRect(0, 0, W, H);
     const finish = bg => { if (bg) g.drawImage(bg, 0, 0, W, H); else g.drawImage(src, r.left, r.top, r.width, r.height); };
     if (again && marked) { const im = new Image(); im.onload = () => finish(im); im.src = marked; } else finish();
-    let color = '#e5261d', drawing = false, last = null;
+    let color = '#e5261d', drawing = false, last = null, mid = null;
     const colors = ['#e5261d', '#ffd200', '#1e7cf2', '#ffffff'];
     const sw = colors.map(c => $('button', { type: 'button', class: 'rv-col', style: 'background:' + c, 'aria-label': 'Колір', 'aria-pressed': String(c === color),
       onclick: () => { color = c; sw.forEach((b, j) => b.setAttribute('aria-pressed', String(colors[j] === c))); } }));
@@ -131,15 +132,20 @@
         $('button', { type: 'button', class: 'rv-dbtn', onclick: () => close(false) }, 'Скасувати'),
         $('button', { type: 'button', class: 'rv-dbtn rv-dok', onclick: () => close(true) }, 'Готово')));
     const pos = e => [e.clientX, e.clientY];
-    cv.addEventListener('pointerdown', e => { drawing = true; last = pos(e); cv.setPointerCapture(e.pointerId); dot(last); });
-    cv.addEventListener('pointermove', e => { if (!drawing) return; const p = pos(e); line(last, p); last = p; });
+    // smooth strokes: every intermediate point of the pointer (getCoalescedEvents), joined by quadratic curves
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); drawing = true; last = pos(e); mid = last; cv.setPointerCapture(e.pointerId); dot(last); });
+    cv.addEventListener('pointermove', e => { if (!drawing) return;
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      for (const ev of (evs.length ? evs : [e])) { const p = pos(ev), m = [(last[0] + p[0]) / 2, (last[1] + p[1]) / 2];
+        g.strokeStyle = color; g.lineWidth = 5; g.lineCap = g.lineJoin = 'round';
+        g.beginPath(); g.moveTo(...mid); g.quadraticCurveTo(last[0], last[1], m[0], m[1]); g.stroke(); last = p; mid = m; } });
     const stop = () => { drawing = false; }; cv.addEventListener('pointerup', stop); cv.addEventListener('pointercancel', stop);
     function line(a, b) { g.strokeStyle = color; g.lineWidth = 5; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
     function dot(a) { g.fillStyle = color; g.beginPath(); g.arc(a[0], a[1], 2.5, 0, Math.PI * 2); g.fill(); }
     function close(ok) {
       if (ok) { const k = Math.min(1, 1600 / cv.width), o = $('canvas'); o.width = Math.round(cv.width * k); o.height = Math.round(cv.height * k);
         o.getContext('2d').drawImage(cv, 0, 0, o.width, o.height); marked = o.toDataURL('image/jpeg', 0.85); drawMark(); }
-      ov.remove(); document.body.classList.remove('rv-drawing'); toggle(true);
+      ov.remove(); document.body.classList.remove('rv-drawing'); window.__doorPaused = false; toggle(true);
     }
     document.body.classList.add('rv-drawing'); toggle(false); document.body.append(ov);
   }

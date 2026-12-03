@@ -1489,6 +1489,7 @@ function keepOutOfDoor(){
 const clock = new THREE.Clock(); let swayT = 0;
 const sph = new THREE.Spherical(), off = new THREE.Vector3();
 renderer.setAnimationLoop(() => {
+  if (window.__doorPaused) return;                       // review page: the pencil freezes the view, the GPU is left to the drawing
   const dt = Math.min(clock.getDelta(), 0.1), now = performance.now();
   openK += ((open ? 1 : 0) - openK) * (reduce ? 1 : Math.min(1, dt*2.6));
   for (const L of LEAVES) L.pivot.rotation.y = openK * L.open;
@@ -1528,4 +1529,4 @@ renderer.setAnimationLoop(() => {
 <link rel="stylesheet" href="../../review.css?v=60eae543">
 <script>window.REVIEW_MODEL = {"n": "40", "name": "40 — Revolution Termix 960"}; window.REVIEW_INDEX = "../../index.html";</script>
 <script src="../../config.js?v=7a7d4c28"></script>
-<script src="../../review.js?v=3d31e674" defer></script>
+<script src="../../review.js?v=771e25ec" defer></script>
