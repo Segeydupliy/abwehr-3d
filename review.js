@@ -44,7 +44,7 @@
         $('div', { class: 'rv-row' },
           $('label', { class: 'rv-btn' }, file, '+ Фото')),
         $('label', { class: 'rv-chk' }, shotChk, 'додати знімок екрана'),
-        thumbs, author, send, msg),
+        thumbs, send, msg),
       $('div', { class: 'rv-list-head' }, $('h3', {}, 'Коментарі'), pinsBtn),
       list));
   const pinLayer = $('div', { class: 'rv-pins', 'aria-hidden': 'true' });
@@ -85,7 +85,7 @@
     const t = text.value.trim();
     if (!t && !photos.length) { say('Напишіть коментар або додайте фото.', true); return; }
     if (!API) { say('Сторінку ще не під\'єднано до таблиці (config.js).', true); return; }
-    const D = window.__door; setLS('rv-author', author.value.trim());
+    const D = window.__door;
     const body = { model: M.n, modelName: M.name, text: t, author: author.value.trim(), photos,
       element: selected ? selected.name : '', elementDesc: selected ? selected.desc : '',
       view: D ? { ...D.state(), point: selected ? selected.p.map(v => +v.toFixed(4)) : null, key: selected ? selected.key : null } : null,
