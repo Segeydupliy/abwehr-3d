@@ -1,0 +1,8 @@
+# Статичний сайт: збирати нічого не треба, публікується корінь репозиторію.
+[build]
+  publish = "."
+  command = ""
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "no-cache"
