@@ -1,0 +1,1317 @@
+<title>Laguna Classic Prime 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap">
+<style>
+/* Layout (designer's mockup, ABWEHR): white studio stage with the door slightly left of centre; right column = characteristics card,
+   colour swatches, zoom thumbnail of the selected element with its caption; bottom-left = vertical menu; bottom-right = hint */
+:root{
+  --bg:#f3f2f0; --ink:#171b26; --muted:#9a9da3; --soft:#8e9197; --line:#e6e6e8; --accent:#ee762f; --card:#fff;
+  /* mockup: frame 1760 px wide; side padding 47, top/bottom 54; right column 400; menu and logo 321 */
+  --pad-l:clamp(14px,2.67vw,47px); --pad-r:clamp(14px,2.67vw,47px); --pad-t:clamp(14px,3.07vw,54px); --pad-b:clamp(14px,3.07vw,54px);
+  --colw:clamp(232px,22.73vw,400px); --menuw:clamp(196px,18.24vw,321px);
+  --f-body:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);overflow:hidden}
+.stage{position:relative;height:100%;background:var(--bg);overflow:hidden}
+canvas#c{display:block;width:100%;height:100%;outline:none;touch-action:none;cursor:grab}
+canvas#c:active{cursor:grabbing}
+.card{background:var(--card);box-shadow:0 12px 34px rgba(23,27,38,.10),0 1px 0 rgba(23,27,38,.03)}
+.brand{position:absolute;left:var(--pad-l);top:var(--pad-t);z-index:3;width:var(--menuw);pointer-events:none}
+.brand img{display:block;width:100%;height:auto}
+.side{position:absolute;right:var(--pad-r);top:var(--pad-t);width:var(--colw);z-index:4;display:flex;flex-direction:column;pointer-events:none}
+.side > *{pointer-events:auto}
+.spec{padding:clamp(16px,1.65vw,29px) clamp(18px,2.15vw,38px) clamp(14px,1.77vw,31px)}
+.spec h2{margin:0;padding-bottom:clamp(9px,1.14vw,20px);border-bottom:1.5px solid var(--accent);font:600 clamp(15px,1.36vw,24px)/1.2 var(--f-body);letter-spacing:-.01em}
+.spec dl{display:grid;grid-template-columns:57% 1fr;gap:clamp(7px,.96vw,17px) 0;margin:clamp(11px,1.1vw,19px) 0 0;font:400 clamp(13px,1.14vw,20px)/1.25 var(--f-body)}
+.spec dt{color:var(--muted)}
+.spec dd{margin:0;font-weight:600;letter-spacing:-.01em}
+.spec dd small{display:block;margin-top:.12em;font-weight:400;font-size:.8em;letter-spacing:0;color:var(--muted)}   /* availability note of the colour (finish field `stock`) */
+.sw-row{display:flex;gap:3.75%;margin-top:clamp(18px,2.45vw,43px)}   /* five swatches of 17 % fill the row (mockup); fewer start from the left */
+.sw{width:17%;aspect-ratio:1;border-radius:50%;border:0;padding:0;cursor:pointer;background-color:#ccc;box-shadow:0 2px 8px rgba(23,27,38,.14);transition:transform .2s}
+.sw:hover{transform:scale(1.06)}
+.sw-row[hidden]{display:none}
+.sw[aria-pressed="true"]{box-shadow:0 0 0 2.5px #fff,0 0 0 4.5px var(--accent)}
+.sw:focus-visible,.mi:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.thumb{background:none;margin:clamp(16px,8.1vh,127px) 0 0;opacity:0;transform:translateY(6px);transition:opacity .22s,transform .22s;pointer-events:none}
+.stage.sel .thumb{opacity:1;transform:none}
+.thumb-view{aspect-ratio:400/320;border:1.5px solid var(--accent);box-sizing:border-box;background:transparent}
+.thumb figcaption{background:var(--card);padding:clamp(10px,1.1vw,19px) 14px clamp(12px,1.3vw,23px);text-align:center;font:400 clamp(12.5px,1.13vw,20px)/1.3 var(--f-body);color:var(--muted)}
+.thumb figcaption b{display:block;margin-bottom:4px;font:600 clamp(14.5px,1.36vw,24px)/1.2 var(--f-body);color:var(--ink);letter-spacing:-.01em}
+.co-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3;opacity:0;transition:opacity .2s}
+.stage.sel .co-svg{opacity:1}
+.co-svg polyline{fill:none;stroke:var(--accent);stroke-width:1.5}
+.co-svg circle{fill:var(--accent)}
+.menu{position:absolute;left:var(--pad-l);bottom:var(--pad-b);z-index:4;width:var(--menuw);padding:0 clamp(18px,2.2vw,39px);box-sizing:border-box}
+.mi{display:flex;align-items:center;gap:clamp(14px,2.5vw,45px);width:100%;height:clamp(46px,3.93vw,69.5px);padding:0 clamp(2px,1.15vw,20px);border:0;border-bottom:1px solid var(--line);
+  background:none;cursor:pointer;font:500 clamp(14px,1.24vw,22px)/1 var(--f-body);letter-spacing:-.01em;color:var(--soft);text-align:left}
+.mi:last-child{border-bottom:0}
+.mi svg{flex:none;width:clamp(22px,1.87vw,33px);height:clamp(22px,1.87vw,33px);fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.mi:hover{color:var(--ink)}
+#btnOpen{color:var(--ink);font-weight:600}
+.mi[aria-pressed="true"]{color:var(--accent)}
+.mi[aria-pressed="true"] svg{color:var(--ink)}
+.hint{transition:opacity .2s;position:absolute;right:var(--pad-r);bottom:calc(var(--pad-b) + 4px);z-index:3;font:400 clamp(11px,1.19vw,21px)/1 var(--f-body);letter-spacing:.03em;text-transform:uppercase;color:var(--soft);pointer-events:none}
+.loader{position:absolute;left:50%;top:50%;width:140px;height:1px;transform:translate(-50%,-50%);background:var(--line);overflow:hidden;color:var(--muted);font-size:13px}
+.loader::after{content:"";position:absolute;inset:0;width:40%;background:var(--accent);animation:ld 1.2s ease-in-out infinite}
+@keyframes ld{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+.loader[hidden]{display:none}
+/* phones and narrow windows: characteristics on top (two pairs per row), swatches under it, menu as a bottom bar, thumbnail above the bar */
+@media (max-width:760px){
+  .brand{left:10px;top:max(10px,env(safe-area-inset-top,0px));width:132px}
+  .side{left:10px;right:10px;top:calc(max(10px,env(safe-area-inset-top,0px)) + 36px);width:auto}
+  .spec{padding:9px 12px 10px}
+  .spec h2{display:none}
+  .spec dl{grid-template-columns:auto 1fr auto 1fr;gap:4px 8px;margin:0;font-size:11.5px}
+  .sw-row{justify-content:flex-end;gap:9px;margin-top:10px}
+  .sw{width:30px}
+  .thumb{position:fixed;right:10px;bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 72px);margin:0;width:min(44vw,180px)}
+  .thumb figcaption{padding:7px 8px 8px;font-size:11px}
+  .thumb figcaption b{font-size:12.5px;margin-bottom:2px}
+  .menu{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom,0px));width:auto;display:flex;padding:2px 4px}
+  .mi{flex:1;flex-direction:column;justify-content:center;gap:5px;height:56px;padding:0;border-bottom:0;font-size:11.5px}
+  .mi svg{width:21px;height:21px}
+  .hint{left:0;right:0;bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 70px);text-align:center;font-size:10.5px}
+  .stage.sel .hint{opacity:0}
+}
+@media (max-height:900px){ .stage.sel .hint{opacity:0} }   /* the caption card reaches the hint on short windows */
+@media (max-height:620px) and (min-width:761px){ .thumb{margin-top:14px} .sw-row{margin-top:14px} }
+@media (prefers-reduced-motion:reduce){ .thumb,.co-svg{transition:none} .loader::after{animation:none} }
+</style>
+
+<div class="stage" id="stage">
+  <canvas id="c" aria-label="3D-модель вхідних дверей. Обертайте мишею або пальцем, натисніть на елемент, щоб побачити опис"></canvas>
+  <div class="brand" id="brand" hidden></div>
+  <svg class="co-svg" aria-hidden="true"><polyline id="coLine"/><circle id="coDot" r="3.5"/></svg>
+  <aside class="side">
+    <section class="card spec" aria-label="Характеристики дверей"><h2>Характеристики</h2><dl id="spec"></dl></section>
+    <div class="sw-row" id="swRow" role="group" aria-label="Колір покриття"></div>
+    <figure class="card thumb" id="thumb" aria-live="polite"><div class="thumb-view" id="thumbView"></div><figcaption id="coCap"></figcaption></figure>
+  </aside>
+  <nav class="card menu" id="menu" aria-label="Керування">
+    <button class="mi" id="btnOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h8.5v17H5z"/><path d="M13.5 5l5 1.6v10.8l-5 1.6"/><path d="M10.6 12h.01"/></svg><span>Відчинити</span></button>
+    <button class="mi" data-view="out" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 13.5a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2zM7.5 10v10M5.5 20h4"/><path d="M16.5 3.5l-3 4.3h1.7l-2.7 3.9h1.9l-2.6 4.3h9.4l-2.6-4.3h1.9l-2.7-3.9h1.7zM16.5 16v4"/></svg><span>Фасад</span></button>
+    <button class="mi" data-view="in" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12h8m-3-3 3 3-3 3"/><path d="M13 4h7.5v16H13z"/><path d="M15.8 12h.01"/></svg><span>Інтер'єр</span></button>
+    <button class="mi" id="btnCut" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15V3.5h10V15"/><path d="M9.8 9.5h.01"/><path d="M4 15.5h16"/><path d="M7 18.5v2h10v-2"/></svg><span>Розріз</span></button>
+  </nav>
+  <div class="hint" id="hint">Натисніть на будь-який елемент</div>
+  <div class="loader" id="loader" role="status" aria-label="Завантаження моделі"></div>
+</div>
+
+<script src="../../assets/06690e71de-brand.js"></script>
+<script src="../../assets/28ce5e32d0-series.js"></script>
+<script src="door-config.js?v=96d12288"></script>
+<script src="door-model.js?v=358a4adc"></script>
+<script src="door-caps.js?v=adbca589"></script>
+<script src="../../assets/64f406e801-finish-tex.js"></script>
+<script src="../../assets/40acdb2981-material-tex.js"></script>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// =====================================================================================================================
+// DOOR VIEWER. This file is shared by every model: the page, the studio, the interface, element selection, the stepped
+// section and the kit that model geometry is built with. It is never edited for one model. tools/build/build.py puts a
+// model's page together from it:
+//   shared/materials.js             materials of the door family            -> at «#include materials»
+//   models/<model>/geometry.js      what the STEP file does not contain     -> at «#include geometry»
+// and from the data scripts loaded above: brand.js (logo, accent, pattern), series.js (what the models of one series have
+// in common: a copy of shared/series-<name>.js, picked by `series` in door-config.js), door-config.js (this model), door-model.js + door-caps.js (geometry from the STEP), finish-tex.js,
+// material-tex.js (textures).
+// =====================================================================================================================
+// SERIES + MODEL. series.js (window.DOOR_SERIES): colours, captions of the common materials, step heights of the section,
+// camera directions. door-config.js (window.DOOR): the model's own texts and numbers; it may also override anything of the
+// series. Plain values replace; `texts`, `elements`, `views`, `section` and `section.steps` are merged key by key.
+// `colours` in door-config.js (a list of colour ids) limits the model to some of the series' colours, in that order.
+const SERIES = window.DOOR_SERIES || {}, MODEL = window.DOOR || {}, BRAND = window.DOOR_BRAND || {};
+const merged = k => ({ ...SERIES[k], ...MODEL[k] });
+const CFG = { ...SERIES, ...MODEL, texts:merged('texts'), elements:merged('elements'), views:merged('views'),
+  section:{ ...merged('section'), steps:{ ...(SERIES.section || {}).steps, ...(MODEL.section || {}).steps } } };
+if (MODEL.colours) CFG.finishes = MODEL.colours.map(id => { const f = (SERIES.finishes || []).find(f => f.id === id); if (!f) throw new Error('door-config.js: colour «' + id + '» is not in series.js'); return f; });
+// `extraFinishes` (series.js): colours every model of the series offers besides its own ones (client, 01.12: the colour set of
+// the apartment doors). Added after the model's `finishes`; one the model already has (same id or same name) is not repeated.
+// A model that lists `colours`, or says `extraFinishes: false`, keeps its own set.
+if (Array.isArray(SERIES.extraFinishes) && !MODEL.colours && MODEL.extraFinishes !== false){
+  const have = new Set(CFG.finishes.flatMap(f => [f.id, String(f.name).toLowerCase()]));
+  CFG.finishes = CFG.finishes.concat(SERIES.extraFinishes.filter(f => !have.has(f.id) && !have.has(String(f.name).toLowerCase()) && !(MODEL.extraExclude || []).includes(f.id)));
+}
+if (!CFG.door || !CFG.door.depth || !CFG.leaves || !CFG.leaves.leaf || !CFG.info || !CFG.finishes || !CFG.finishes.length || !CFG.section.steps || !CFG.section.capHeight || !CFG.views.out || !CFG.views.in || !CFG.views.cut)
+  throw new Error('series.js or door-config.js is missing or incomplete (window.DOOR_SERIES, window.DOOR)');
+if (BRAND.accent) document.documentElement.style.setProperty('--accent', BRAND.accent);      // one accent colour: lines, active items, outline
+if (CFG.title){ document.title = CFG.title; document.getElementById('c').setAttribute('aria-label', '3D-модель вхідних дверей ' + CFG.title + '. Обертайте мишею або пальцем, натисніть на елемент, щоб побачити опис'); }
+
+// ============================================== TEMPLATE: renderer and studio ==============================================
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:'high-performance', preserveDrawingBuffer:true });
+const DPR = Math.min(devicePixelRatio, 1.5);
+renderer.setPixelRatio(DPR);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.95;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+const BG = new THREE.Color().setRGB(6.5,6.5,6.5);   // HDR white: lands on ~#f6f6f4 after ACES
+scene.background = BG;
+scene.fog = new THREE.Fog(BG, 7, 20);
+
+// ---------- studio environment for reflections (softboxes in a dark room) ----------
+function studioEnv(){
+  const env = new THREE.Scene();
+  const room = new THREE.Mesh(new THREE.BoxGeometry(20, 12, 20), new THREE.MeshBasicMaterial({ color:0x15161a, side:THREE.BackSide }));
+  room.position.y = 4; env.add(room);
+  const panel = (w,h,c,i,pos,rot) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({ color:new THREE.Color(c).multiplyScalar(i), side:THREE.DoubleSide })); m.position.set(...pos); m.rotation.set(...rot); env.add(m); };
+  panel(6, 2.2, 0xfff1e0, 3.2, [0, 8.5, 1], [Math.PI/2, 0, 0]);          // overhead softbox
+  panel(1.1, 7, 0xffe8cf, 4.0, [5.5, 3.5, 3.5], [0, -Math.PI/2.6, 0]);    // warm key strip
+  panel(1.1, 7, 0xdfe8ff, 2.0, [-6, 3.5, -2.5], [0, Math.PI/2.4, 0]);     // cool rim strip
+  panel(8, 1.0, 0xffffff, 1.2, [0, 1.2, -9.5], [0, 0, 0]);                 // low back glow
+  panel(8, 1.0, 0xffffff, 1.2, [0, 1.2, 9.5], [0, Math.PI, 0]);
+  return env;
+}
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(studioEnv(), 0.02).texture;
+
+// ---------- backdrop: dark gradient dome with a warm halo behind the door ----------
+const dome = new THREE.Mesh(new THREE.SphereGeometry(30, 64, 32), new THREE.ShaderMaterial({
+  side:THREE.BackSide, depthWrite:false, fog:false,
+  uniforms:{ cBot:{value:new THREE.Color().setRGB(6.5,6.5,6.5)}, cTop:{value:new THREE.Color().setRGB(6.0,6.0,6.1)}, cHalo:{value:new THREE.Color(0x000000)} },
+  vertexShader:`varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader:`uniform vec3 cBot,cTop,cHalo; varying vec3 vP;
+    void main(){ float h = clamp(vP.y*1.6+0.15,0.,1.);
+      vec3 c = mix(cBot,cTop,smoothstep(0.,1.,h));
+      float az = abs(atan(vP.x, -vP.z)); float az2 = abs(atan(vP.x, vP.z));
+      float halo = exp(-pow(min(az,az2)*1.25,2.)) * exp(-pow((vP.y-0.14)*3.4,2.)) * smoothstep(-0.02,0.12,vP.y);
+      c += cHalo*halo*0.9;
+      gl_FragColor = vec4(c,1.);
+      #include <colorspace_fragment>
+    }`
+}));
+dome.renderOrder = -1; scene.add(dome);
+
+// ---------- floor: seamless white studio sweep (no mirror pass: smoother and cheaper) ----------
+const FLOOR_Y = (CFG.door.bottom || 0)/1000 - 0.0005;      // just under the lowest point of the frame (door-config.js `door.bottom`, mm)
+// the floor is the backdrop colour itself (emissive, no shading) so the horizon disappears; a shadow-only layer adds the contact shadow
+const floorMat = new THREE.MeshStandardMaterial({ color:0x000000, emissive:new THREE.Color().setRGB(6.5,6.5,6.5), emissiveIntensity:1, transparent:false });
+const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 64), floorMat);
+floor.rotation.x = -Math.PI/2; floor.position.y = FLOOR_Y; scene.add(floor);
+const shadowFloor = new THREE.Mesh(new THREE.CircleGeometry(12, 48), new THREE.ShadowMaterial({ opacity:0.2, depthWrite:false }));
+shadowFloor.rotation.x = -Math.PI/2; shadowFloor.position.y = FLOOR_Y + 0.0006; shadowFloor.receiveShadow = true; shadowFloor.renderOrder = 2; scene.add(shadowFloor);
+{ // soft contact shadow under the door so it stands on the floor instead of floating
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
+  g.setTransform(1,0,0,0.5,0,32); const gr = g.createRadialGradient(128,128,8,128,128,126);
+  gr.addColorStop(0,'rgba(0,0,0,0.95)'); gr.addColorStop(0.3,'rgba(0,0,0,0.7)'); gr.addColorStop(0.65,'rgba(0,0,0,0.22)'); gr.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0,0,256,256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.62), new THREE.MeshBasicMaterial({ map:t, transparent:true, depthWrite:false, fog:false }));
+  blob.rotation.x = -Math.PI/2; blob.position.set(0, FLOOR_Y + 0.0012, -0.02); blob.renderOrder = 1; scene.add(blob);
+}
+
+// ---------- brand pattern behind the door ----------
+// The pattern has to pass behind the door, so it cannot be an HTML layer over the canvas. It is a plane fixed to the camera,
+// drawn right after the backdrop and floor (render order) without depth test, multiplied onto them; the door is drawn later
+// and covers it. It lives on layer 2, which only the main camera sees (not the zoom thumbnail, not the ray caster).
+const PATTERN_LAYER = 2;
+let viewShift = 0, layoutPattern = () => {};      // horizontal view offset in px (set in resize) and the pattern's layout function
+function setupPattern(camera){
+  const P = BRAND.pattern; if (!P) return;
+  dome.renderOrder = -4; floor.renderOrder = -3;
+  const cv = document.createElement('canvas'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.NoColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({ map:tex, blending:THREE.MultiplyBlending, transparent:false, depthTest:false, depthWrite:false, fog:false, toneMapped:false }));
+  mesh.renderOrder = -2; mesh.frustumCulled = false; mesh.layers.set(PATTERN_LAYER); camera.layers.enable(PATTERN_LAYER);
+  camera.add(mesh); scene.add(camera);
+  layoutPattern = (w, h) => {
+    const W = Math.max(w, P.minWidth || 0), sc = P.scale*W, x0 = P.origin[0]*W, y0 = P.origin[1]*W;      // px per unit, top-left of the first tile
+    const last = P.copies[P.copies.length-1], right = x0 + (last.dx + (last.maxX ?? P.tile))*sc + P.lineWidth*sc;
+    const pw = Math.min(w, Math.ceil(right)), ph = Math.min(h, Math.ceil(y0 + P.height*sc + P.lineWidth*sc)); if (pw < 2 || ph < 2){ mesh.visible = false; return; }
+    cv.width = Math.round(pw*DPR); cv.height = Math.round(ph*DPR);
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+    const v = Math.round(255*(1 - P.strength)); g.strokeStyle = `rgb(${v},${v},${v})`; g.lineCap = 'square';
+    for (const c of P.copies){
+      g.save(); g.setTransform(sc*DPR, 0, 0, sc*DPR, (x0 + c.dx*sc)*DPR, y0*DPR); g.lineWidth = P.lineWidth;
+      if (c.maxX != null){ g.beginPath(); g.rect(-2, -2, c.maxX + 2, P.height + 4); g.clip(); }
+      g.beginPath(); for (const [x1,y1,x2,y2] of P.lines){ g.moveTo(x1,y1); g.lineTo(x2,y2); } g.stroke(); g.restore();
+    }
+    tex.needsUpdate = true; mesh.visible = true;
+    const D = 25, upp = 2*D*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/h;        // world units per CSS pixel at distance D
+    mesh.scale.set(pw*upp, ph*upp, 1); mesh.position.set((pw/2 + viewShift - w/2)*upp, (h/2 - ph/2)*upp, -D);
+  };
+}
+
+// ---------- lights ----------
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb9b9b9, 0.9));
+const key = new THREE.SpotLight(0xffffff, 55, 16, THREE.MathUtils.degToRad(24), 0.95, 1.5);
+key.position.set(1.7, 3.0, 4.8); key.target.position.set(0, 1.15, 0); scene.add(key, key.target);
+key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.00025; key.shadow.normalBias = 0.015; key.shadow.camera.near = 1.5; key.shadow.camera.far = 10;
+const keyIn = new THREE.SpotLight(0xffffff, 50, 16, THREE.MathUtils.degToRad(22), 0.85, 1.5);
+keyIn.position.set(-1.7, 3.0, -4.8); keyIn.target.position.set(0, 1.15, 0); scene.add(keyIn, keyIn.target);
+const fill = new THREE.DirectionalLight(0xffffff, 0.9); fill.position.set(-2.5, 1.6, 4); scene.add(fill);
+const fillIn = new THREE.DirectionalLight(0xffffff, 0.6); fillIn.position.set(2.5, 1.6, -4); scene.add(fillIn);
+const rimL = new THREE.DirectionalLight(0xf2f5ff, 0.8); rimL.position.set(-4, 2.5, -1.5); scene.add(rimL);
+const rimR = new THREE.DirectionalLight(0xffffff, 0.5); rimR.position.set(4.5, 1.8, -2); scene.add(rimR);
+
+const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 60);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.045;
+controls.rotateSpeed = 0.55; controls.zoomSpeed = 2.6; controls.panSpeed = 0.6;
+controls.zoomToCursor = true; controls.screenSpacePanning = true;
+controls.minDistance = 0.1; controls.maxDistance = 8.5;
+if (matchMedia('(pointer:coarse)').matches) controls.zoomSpeed = 1.6; // pinch uses zoomSpeed as an exponent
+controls.maxPolarAngle = Math.PI * 0.515;
+controls.target.set(...CFG.views.out.tgt);
+setupPattern(camera);
+
+// ============================================== MATERIALS of the door family (shared/materials.js) ==============================================
+// One set for all models. A material's name is a shared key: parts.py of a model sorts STEP parts into materials by these
+// names, captions (`texts`) and step heights (`section.steps`) in series.js / door-config.js are keyed by them.
+// A model that needs a material of its own adds it in a materials.js next to its geometry.js (M.name = …): it is put right after this file.
+// ---------- procedural textures ----------
+function noiseCanvas(size, fn){
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'); const img = g.createImageData(size, size);
+  for (let i=0;i<size*size;i++){ const [r,gg,b] = fn(i%size, (i/size)|0); img.data.set([r,gg,b,255], i*4); }
+  g.putImageData(img,0,0); return c;
+}
+function rand(seed){ let s = seed; return () => (s = (s*16807) % 2147483647) / 2147483647; }
+// height field: fine "shagreen" grain typical for Lampre PVC film
+function grainHeight(size, seed, blobs){
+  const R = rand(seed), h = new Float32Array(size*size);
+  for (let i=0;i<h.length;i++) h[i] = R()*0.35;
+  for (let k=0;k<blobs;k++){
+    const cx=R()*size, cy=R()*size, rr=1+R()*2.2, a=0.4+R()*0.6;
+    for (let y=-4;y<=4;y++) for (let x=-4;x<=4;x++){
+      const d=(x*x+y*y)/(rr*rr); if (d>1) continue;
+      const px=((cx+x)|0+size)%size, py=((cy+y)|0+size)%size; h[py*size+px]+=a*(1-d);
+    }
+  }
+  return h;
+}
+function normalFromHeight(h, size, strength){
+  return noiseCanvas(size,(x,y)=>{
+    const H=(xx,yy)=>h[((yy+size)%size)*size+((xx+size)%size)];
+    const dx=(H(x+1,y)-H(x-1,y))*strength, dy=(H(x,y+1)-H(x,y-1))*strength;
+    const l=Math.hypot(dx,dy,1); return [(-dx/l*0.5+0.5)*255,(-dy/l*0.5+0.5)*255,(1/l*0.5+0.5)*255];
+  });
+}
+function tex(canvas, rep, srgb=false){
+  const t = new THREE.CanvasTexture(canvas); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rep, rep); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const S = 256;
+const hL = grainHeight(S, 7, 2600);
+const lampreNormal = tex(normalFromHeight(hL, S, 1.4), 14);
+const lampreRough = tex(noiseCanvas(S,(x,y)=>{ const v=170+hL[y*S+x]*-40; return [v,v,v]; }), 14);
+const hP = grainHeight(S, 11, 900);
+const powderNormal = tex(normalFromHeight(hP, S, 0.6), 14);
+// brushed steel: long streaks along u. Every row is filtered noise run twice round the tile, so its two ends meet and
+// the tile repeats without a seam (client: the old tile showed its joints on the threshold).
+const SB = 512, hB = new Float32Array(SB*SB);
+{ const R = rand(3), n = new Float32Array(SB); let lo = 1, hi = 0;
+  for (let y=0;y<SB;y++){ for (let x=0;x<SB;x++) n[x] = R(); let v = 0.5;
+    for (let lap=0;lap<2;lap++) for (let x=0;x<SB;x++){ v = v*0.985 + n[x]*0.015; if (lap){ hB[y*SB+x] = v; lo = Math.min(lo, v); hi = Math.max(hi, v); } } }
+  for (let i=0;i<hB.length;i++) hB[i] = (hB[i]-lo)/(hi-lo); }
+const brushedRough = tex(noiseCanvas(SB,(x,y)=>{ const v=60+hB[y*SB+x]*90; return [v,v,v]; }), 1); brushedRough.repeat.set(2, 5);   // tile 0.5 m along the streaks, 0.2 m across
+
+// ---------- materials ----------
+// A material may get a tile from material-tex.js (tools/tex/make_material.py) in place of its procedural texture:
+// the same grey image is its colour and its roughness. `size` = metres one tile covers along u and v.
+function useMaterialTile(mat, name, size, rough){
+  const src = (window.MATERIAL_TEX || {})[name]; if (!src) return;
+  new THREE.ImageLoader().load(src, img => {
+    const make = srgb => { const t = new THREE.Texture(img); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1/size[0], 1/size[1]); t.anisotropy = 8;
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+    mat.map = make(true); mat.roughnessMap = make(false); mat.color.set(0xffffff); mat.roughness = rough; mat.needsUpdate = true;
+  });
+}
+// Where a cork thermal break lies between the steel and the inner MDF overlay, the STEP has the overlay on the steel:
+// the viewer moves the overlay (materials mdf_white, mdf_white_insert) inwards by `overlayShift` metres of the config.
+const OVERLAY_SHIFT = CFG.overlayShift || 0;
+const M = {
+  lampre: new THREE.MeshPhysicalMaterial({ color:0x3b3e46, roughness:0.82, metalness:0.08, normalMap:lampreNormal, normalScale:new THREE.Vector2(0.32,0.32), roughnessMap:lampreRough }),
+  lampre_trim: null,
+  powder_frame: new THREE.MeshStandardMaterial({ color:0x1d2127, roughness:0.62, metalness:0.25, normalMap:powderNormal, normalScale:new THREE.Vector2(0.3,0.3) }),
+  powder_dark: new THREE.MeshStandardMaterial({ color:0x2a2c30, roughness:0.6, metalness:0.3, normalMap:powderNormal, normalScale:new THREE.Vector2(0.3,0.3) }),
+  black_matte: new THREE.MeshStandardMaterial({ color:0x141517, roughness:0.5, metalness:0.15 }),
+  glass: new THREE.MeshPhysicalMaterial({ color:0x7d858c, metalness:0.95, roughness:0.02, envMapIntensity:2.2, clearcoat:1, clearcoatRoughness:0.02, transparent:true, opacity:0.93 }),
+  mdf_white: new THREE.MeshStandardMaterial({ color:0xf5f5f3, roughness:0.55, metalness:0.0 }),
+  mdf_white_insert: new THREE.MeshStandardMaterial({ color:0xf2f2f0, roughness:0.5, metalness:0.0 }),
+  hinge: new THREE.MeshStandardMaterial({ color:0x18191b, roughness:0.38, metalness:0.6 }),
+  steel_brushed: new THREE.MeshPhysicalMaterial({ color:0xc4c7ca, roughness:0.32, metalness:1.0, roughnessMap:brushedRough }),
+  steel_raw: new THREE.MeshStandardMaterial({ color:0x8e9296, roughness:0.4, metalness:0.9 }),
+  hw_black: new THREE.MeshStandardMaterial({ color:0x111214, roughness:0.32, metalness:0.55 }),
+  pull: new THREE.MeshStandardMaterial({ color:0x111214, roughness:0.36, metalness:0.5 }),       // long pull handle: its own material, so a model's section can leave it whole (section.steps.pull)
+  hw_chrome: new THREE.MeshStandardMaterial({ color:0xd9dcdf, roughness:0.18, metalness:1.0 }),
+  hw_plate: new THREE.MeshStandardMaterial({ color:0x2b2b2e, roughness:0.52, metalness:0.45 }),
+  hw_plate_light: new THREE.MeshStandardMaterial({ color:0x3b3b3f, roughness:0.5, metalness:0.45 }),
+  hw_cyl: new THREE.MeshStandardMaterial({ color:0x16171a, roughness:0.34, metalness:0.8 }),
+  hw_ring: new THREE.MeshStandardMaterial({ color:0x55575c, roughness:0.28, metalness:0.9 }),
+  hw_brass: new THREE.MeshStandardMaterial({ color:0xb89455, roughness:0.3, metalness:1.0 }),
+  rubber: new THREE.MeshStandardMaterial({ color:0x0d0e10, roughness:0.8, metalness:0.0, side:THREE.DoubleSide }),
+  leafSeal: new THREE.MeshStandardMaterial({ color:0x111214, roughness:0.82, metalness:0.0, side:THREE.DoubleSide }),   // leaf seal follows the door colour: black, white on the white finish
+};
+// brushed stainless steel of the threshold: the client's texture, brush lines along the threshold
+useMaterialTile(M.steel_brushed, 'steel_brushed', [0.60, 0.40], 0.55);
+M.steel_brushed.anisotropy = 0.5; M.steel_brushed.envMapIntensity = 1.5; M.steel_brushed.metalness = 0.82;   // stretched highlight across the brush lines; a little diffuse so faces that mirror the dark side of the studio are grey, not black
+M.lampre_trim = M.lampre;
+// A variant looks the same, has the same caption and is selected together with its base material, but is a separate
+// material, so the stepped section can cut it at its own height (e.g. the rear profile of the frame behind the thermal break).
+const variant = m => { const c = m.clone(); c.userData.base = m.userData.base || m; return c; };
+const baseOf = m => m.userData.base || m;
+
+// ---------- insulation and small parts ----------
+function fiberTexture(seed, base, light, dark, strokes, len){
+  const N=512, c=document.createElement('canvas'); c.width=c.height=N; const g=c.getContext('2d'), R=rand(seed);
+  g.fillStyle=base; g.fillRect(0,0,N,N);
+  for (let i=0;i<strokes;i++){
+    const x=R()*N, y=R()*N, a=R()*Math.PI, l=len*(0.3+R());
+    g.strokeStyle = R()<0.5 ? light : dark; g.globalAlpha = 0.25+R()*0.5; g.lineWidth = 0.6+R()*1.4;
+    g.beginPath(); g.moveTo(x,y); g.quadraticCurveTo(x+Math.cos(a+R())*l*0.5, y+Math.sin(a+R())*l*0.5, x+Math.cos(a)*l, y+Math.sin(a)*l); g.stroke();
+  }
+  g.globalAlpha=1; const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; return t;
+}
+function corkTexture(){
+  const N=512, c=document.createElement('canvas'); c.width=c.height=N; const g=c.getContext('2d'), R=rand(41);
+  g.fillStyle='#b8692a'; g.fillRect(0,0,N,N);
+  const pal=['#d9893f','#e9a253','#a4561f','#8a4318','#f2b86a','#c4742f','#5e2c0f'];
+  for (let i=0;i<9000;i++){ g.fillStyle=pal[(R()*pal.length)|0]; const r=0.8+R()*3.2; g.beginPath();
+    g.ellipse(R()*N, R()*N, r, r*(0.5+R()*0.6), R()*3.14, 0, 6.29); g.fill(); }
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; return t;
+}
+M.wool = new THREE.MeshStandardMaterial({ map:fiberTexture(17,'#bdb08a','#e0d8b6','#857a58',15000,26), roughness:0.95, metalness:0 });
+M.cork = new THREE.MeshStandardMaterial({ map:corkTexture(), roughness:0.85, metalness:0 });
+M.wool_f = M.wool.clone(); M.cork_f = M.cork.clone();   // same look inside the frame; separate materials so the stepped section can cut them at the frame's height
+M.wool_fi = variant(M.wool_f);                           // wool of the rear (inner) profile: steps together with that profile
+function grainTex(seed, base, pal, n, rmin, rmax){
+  const N=512, c=document.createElement('canvas'); c.width=c.height=N; const g=c.getContext('2d'), R=rand(seed);
+  g.fillStyle=base; g.fillRect(0,0,N,N);
+  for (let i=0;i<n;i++){ g.fillStyle=pal[(R()*pal.length)|0]; g.globalAlpha=0.35+R()*0.5; const r=rmin+R()*(rmax-rmin);
+    g.beginPath(); g.arc(R()*N,R()*N,r,0,6.29); g.fill(); }
+  g.globalAlpha=1; const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; return t;
+}
+M.xps = new THREE.MeshStandardMaterial({ map:grainTex(5,'#e9a347',['#f2bd6c','#dc9238','#f5c97f','#cf8530'],16000,0.6,1.8), roughness:0.8, metalness:0 });
+const foilN = (()=>{ const h=grainHeight(256, 23, 700); return tex(normalFromHeight(h,256,2.2), 1); })();
+M.foil = new THREE.MeshStandardMaterial({ color:0xd6d9dc, metalness:1.0, roughness:0.33, normalMap:foilN, normalScale:new THREE.Vector2(1.2,1.2) });
+M.glassEdge = new THREE.MeshStandardMaterial({ color:0x5e7a74, roughness:0.12, metalness:0.15 });
+// decorative black bars of some designs (finish flag `stripes`)
+M.inlay = new THREE.MeshPhysicalMaterial({ color:0x0a0b0d, metalness:0.25, roughness:0.06, clearcoat:1, clearcoatRoughness:0.03, envMapIntensity:1.4 });   // black glass let into an MDF overlay (tools/cad/pattern.py)
+M.bar = new THREE.MeshStandardMaterial({ color:0x131416, roughness:0.55, metalness:0.2 });
+M.bolt = new THREE.MeshStandardMaterial({ color:0x9aa0a6, roughness:0.38, metalness:0.9 });      // flush bolts of the passive leaf of a double door
+M.pin = new THREE.MeshStandardMaterial({ color:0xb9bdc2, roughness:0.3, metalness:0.95 });       // anti-removal pins on the hinge edge
+// plastic plugs of the strike holes (the cup is seen from inside: back faces only) and the zinc plate of the closing-pressure regulator
+M.plug = new THREE.MeshStandardMaterial({ color:0x1b1b1d, roughness:0.55, metalness:0.0, side:THREE.DoubleSide });
+M.plug_in = new THREE.MeshStandardMaterial({ color:0x0b0b0c, roughness:0.85, metalness:0.0, side:THREE.BackSide }); M.plug_in.userData.keepSide = true;   // seen from inside: an open cup
+M.plug_in.userData.base = M.plug;
+M.regulator = new THREE.MeshStandardMaterial({ color:0xb4b8bd, roughness:0.34, metalness:0.9, side:THREE.DoubleSide });
+// seal on the rebate of the frame: same rubber as the seal of the leaf, a material of its own (own caption and section step)
+M.frameSeal = variant(M.leafSeal);
+M.bearing = new THREE.MeshStandardMaterial({ color:0xd6d9dc, roughness:0.2, metalness:1.0 });       // thrust bearing of a hinge: bright steel
+// manufacturer's nameplate on the edge of a leaf: aluminium plate and its print (brand line and data rows; assumed, no photo of it)
+M.nameplate = new THREE.MeshStandardMaterial({ color:0xb9bdc1, roughness:0.38, metalness:0.9, side:THREE.DoubleSide });
+M.nameplate_print = new THREE.MeshStandardMaterial({ roughness:0.42, metalness:0.55, map:(() => {
+  const W = 256, H = 448, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  g.fillStyle = '#c9cdd1'; g.fillRect(0, 0, W, H);
+  g.translate(W/2, H/2); g.rotate(-Math.PI/2);                       // the text runs along the long side of the plate
+  g.fillStyle = '#16181b'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '800 62px Arial, Helvetica, sans-serif'; g.fillText((window.BRAND && window.BRAND.name) || 'ABWEHR', 0, -62);
+  g.fillRect(-190, -18, 380, 4);
+  g.fillStyle = '#3a3e43'; for (const [y, w] of [[14, 380], [46, 300], [78, 340]]) g.fillRect(-190, y, w, 9);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })() });
+M.nameplate_print.userData.base = M.nameplate;
+// ============================================== TEMPLATE: finishes (data in series.js) ==============================================
+// ---------- Lampre finishes ----------
+// Tiles come from the manufacturer's flat scans of the sheet (tools/tex/make_finish.py) or, where there is no scan, from
+// product photos (tools/tex/maketiles.py): lighting gradient removed, made repeatable (see ETALON, section 4).
+const FINISHES = CFG.finishes;
+// each textured finish = albedo + normal (embossed relief) + roughness, all cut from the same photo tile and sharing its repeat/offset
+const RGH_MEAN = 0.88;                                   // mean of the roughness tiles (roughness uniform is divided by it)
+const finishTexCache = {};
+function finishTexture(f){
+  if (finishTexCache[f.id]) return finishTexCache[f.id];
+  const set = { ready:0, need:0 };
+  const mk = (src, srgb) => {
+    const t = new THREE.Texture(); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; // door v runs downwards
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+    t.repeat.set(1/f.tile[0], 1/f.tile[1]); t.offset.set(f.off[0], f.off[1]);
+    if (!src) return t;                                  // missing file: this map falls back to the procedural one
+    set.need++;
+    const im = new Image();
+    const done = ok => { if (ok){ t.image = im; t.needsUpdate = true; t.userData.ok = true; } if (++set.ready >= set.need && currentFinish === f.id) applyFinish(f.id, true); };
+    im.onload = () => done(true); im.onerror = () => done(false);
+    im.src = src; return t;
+  };
+  set.map = mk((window.FINISH_TEX||{})[f.id], true);
+  set.nrm = mk((window.FINISH_NRM||{})[f.id], false);
+  set.rgh = mk((window.FINISH_RGH||{})[f.id], false);
+  return (finishTexCache[f.id] = set);
+}
+const STORE_KEY = CFG.storageKey || 'door-finish';
+let currentFinish = CFG.defaultFinish || FINISHES[0].id;
+// door data panel (top right); «Колір» (null in the config) follows the selected finish
+const DOOR_INFO = CFG.info;
+// Availability note of a colour, optional: finish field `stock` ('в наявності', 'під замовлення'), or — for a model that
+// takes its colours from the series — `finishStock: { <colour id>: '…' }` in its door-config.js. Shown in muted text under
+// the colour's name in the card and in the swatch's tooltip; a colour without it is shown as before.
+// `inStock: [<colour id>, …]` (client, 04.12: «… в наявності, решта під замовлення»): those colours are 'в наявності', every
+// other one 'під замовлення'.
+const stockOf = f => f.stock ?? (CFG.inStock ? (CFG.inStock.includes(f.id) ? 'в наявності' : 'під замовлення') : (CFG.finishStock || {})[f.id]);
+function renderSpec(){
+  const f = FINISHES.find(x=>x.id===currentFinish) || FINISHES[0], st = stockOf(f);
+  document.getElementById('spec').innerHTML = Object.entries(DOOR_INFO).map(([k,v]) => '<dt>'+k+'</dt><dd>'+(v ?? f.name + (st ? '<small>'+st+'</small>' : ''))+'</dd>').join('');
+  fitSpec();
+}
+// The mockup gives the names 57 % of the card. A model with longer values would wrap them into two lines: then the names
+// column shrinks to its text and the values get the rest (desktop layout only; the phone layout has its own grid).
+function fitSpec(){
+  const dl = document.getElementById('spec'); dl.style.gridTemplateColumns = dl.style.columnGap = '';
+  if (matchMedia('(max-width:760px)').matches) return;
+  const wraps = [...dl.querySelectorAll('dd')].some(d => d.offsetHeight - (d.querySelector('small')?.offsetHeight || 0) > parseFloat(getComputedStyle(d).lineHeight)*1.5);   // the availability note under a colour's name is not a wrapped value
+  if (wraps){ dl.style.gridTemplateColumns = 'max-content 1fr'; dl.style.columnGap = '1.2em'; }
+}
+// LEAF-LIKE materials (client, 01.12: the architrave has the same structure as the leaf; a trim angle painted with the leaf).
+// `likeLeaf(material)` in a model's geometry.js makes a material (and its section variants) take the relief and roughness of
+// the painted leaf sheet `lampre`; with `colour` = true it takes the colour of the finish too. Follows every change of colour.
+const leafLike = [];
+function syncLeafLike(){
+  const m = M.lampre;
+  for (const { mat, colour } of leafLike) for (const mt of Object.values(M)){
+    if (!mt || !mt.isMaterial || (mt !== mat && baseOf(mt) !== mat)) continue;
+    mt.normalMap = m.normalMap; if (mt.normalScale) mt.normalScale.copy(m.normalScale); mt.roughnessMap = m.roughnessMap; mt.roughness = m.roughness; mt.metalness = m.metalness;
+    if (colour){ mt.map = m.map; mt.color.copy(m.color); }
+    mt.needsUpdate = true;
+  }
+}
+function likeLeaf(mat, colour = false){ leafLike.push({ mat, colour }); syncLeafLike(); return mat; }
+const deco = { stripes:null };                           // black vertical bars: part of the walnut design (ABWEHR photo)
+// Finish field `paint: { material: 0xRRGGBB, … }`: materials this colour paints besides the Lampre sheet and the frame, applied
+// after `frame` (e.g. the rear profile of a two-profile frame that keeps the colour of the room side: `powder_frame_in`).
+function paintExtra(f){ if (f && f.paint) for (const [k, c] of Object.entries(f.paint)) if (M[k] && M[k].isMaterial) M[k].color.setHex(c); }
+function applyFinish(id, silent){
+  const f = FINISHES.find(x=>x.id===id) || FINISHES[0], m = M.lampre;
+  currentFinish = f.id; renderSpec();
+  document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.id===f.id)));
+  try { localStorage.setItem(STORE_KEY, f.id); } catch(e){}
+  M.leafSeal.color.setHex(f.seal ?? 0x111214);            // seals follow the colour of the door where the manufacturer does so (config `seal`)
+  if (f.frame != null) for (const mt of Object.values(M)) if (mt && mt.isMaterial && baseOf(mt) === M.powder_frame) mt.color.setHex(f.frame);   // frame painted with the door (config `frame`)
+  paintExtra(f);
+  if (deco.stripes) deco.stripes.visible = !!f.stripes;
+  m.specularIntensity = f.spec ?? 1;
+  if (f.tex){
+    const t = finishTexture(f);
+    if (t.ready < t.need){                               // photo tiles still decoding: show the finish colour at once, textures follow
+      m.map = null; m.normalMap = lampreNormal; m.roughnessMap = lampreRough; m.color.setHex(f.base); m.roughness = f.rough;
+      m.normalScale.set(0.32, 0.32); m.needsUpdate = true; syncLeafLike(); return;
+    }
+    const hasMap = t.map.userData.ok, hasN = t.nrm.userData.ok, hasR = t.rgh.userData.ok;
+    if (hasMap){ m.map = t.map; Array.isArray(f.tone) ? m.color.setRGB(...f.tone) : m.color.setScalar(f.tone); } else { m.map = null; m.color.setHex(f.base); }
+    m.normalMap = hasN ? t.nrm : lampreNormal; m.normalScale.set(hasN ? f.nscale : 0.32, hasN ? f.nscale : 0.32);
+    m.roughnessMap = hasR ? t.rgh : lampreRough; m.roughness = hasR ? f.rough / RGH_MEAN : f.rough;
+  } else {
+    m.map = null; m.normalMap = lampreNormal; m.roughnessMap = lampreRough; m.color.setHex(f.base); m.roughness = f.rough;
+    m.normalScale.set(f.nscale, f.nscale);
+  }
+  m.needsUpdate = true; syncLeafLike();
+  renderSpec();
+}
+// brand logo (brand.js): shown top-left, as wide as the menu
+{ const br = BRAND; if (br.logo){ const el = document.getElementById('brand'); el.innerHTML = '<img alt="" src="'+br.logo+'">'; el.hidden = false; } }
+const swRow = document.getElementById('swRow');
+for (const f of FINISHES){
+  const b=document.createElement('button'), st=stockOf(f); b.className='sw'; b.dataset.id=f.id; b.title=f.name + (st ? ' — ' + st : '');
+  b.setAttribute('aria-label', 'Колір ' + f.name + (st ? ', ' + st : '')); b.setAttribute('aria-pressed','false');
+  if (f.tex && !f.swatch) { b.style.backgroundImage = `url(${(window.FINISH_TEX||{})[f.id]})`; b.style.backgroundSize = '100% auto'; b.style.backgroundPosition = '50% 40%'; }
+  else b.style.background = f.swatch;
+  b.addEventListener('click', ()=>applyFinish(f.id)); swRow.appendChild(b);
+}
+if (FINISHES.length < 2) swRow.hidden = true;             // one colour: nothing to choose
+let savedFinish = currentFinish; try { savedFinish = localStorage.getItem(STORE_KEY) || savedFinish; } catch(e){}
+applyFinish(savedFinish, true); FINISHES.forEach(f=>f.tex && finishTexture(f));
+
+// ============================================== TEMPLATE: geometry kit (what a model's geometry.js is written with) ==============================================
+// PARTS. Everything of a door belongs to a part: `frame` (stays) or a leaf (turns round its hinge axis when the door opens).
+// Most doors have one leaf, named `leaf`; a double door has more (`leaves` in door-config.js). The part's name is the
+// first half of a mesh name in door-model.js (`leaf2__lampre`), and a model's geometry.js adds what it builds to
+// PARTS.<name> (`leafInner` is PARTS.leaf, the main leaf).
+// CAD coordinates are millimetres: X = height from the threshold, Y = depth (inside +), Z = width; CZ puts the door's middle at x = 0.
+const CZ = CFG.door.width/2;
+// MIRROR. A model whose STEP is of the other hand than the door that is sold says `door: { mirror:true }` in its
+// door-config.js: the whole door (STEP meshes and everything geometry.js builds) is shown as its mirror image.
+// Numbers in geometry.js stay in the axes of the STEP.
+const doorRoot = new THREE.Group(); scene.add(doorRoot); if (CFG.door.mirror) doorRoot.scale.x = -1;
+const frame = new THREE.Group(); doorRoot.add(frame);
+const PARTS = { frame }, LEAVES = [];
+for (const [name, L] of Object.entries(CFG.leaves)){
+  const axis = new THREE.Vector3(...L.pivot), pivot = new THREE.Group(), inner = new THREE.Group();     // hinge axis, metres
+  pivot.position.copy(axis); inner.position.copy(axis).negate(); pivot.add(inner); doorRoot.add(pivot);
+  PARTS[name] = inner; LEAVES.push({ pivot, open:THREE.MathUtils.degToRad(L.open || 0) });               // open: angle when opened, degrees (0 = stays shut)
+}
+const leafInner = PARTS.leaf;
+const AFTER_MODEL = [];   // functions a platform or a model registers to run once the STEP meshes are placed: f(meshes)
+const partOf = o => { for (let p=o; p; p=p.parent) for (const k in PARTS) if (PARTS[k] === p) return k; return 'frame'; };
+// ---------- fittings: built on a face of the leaf ----------
+// The model's geometry.js sets FACE: side (+1 outside, -1 inside) -> z of that face of the leaf, metres.
+// coordinates: x = width (0 = door centre, + = lock side), y = height from threshold, z = + outside
+let FACE = side => 0;
+function box(w,h,d,r,mat){ const m=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,3,r),mat); m.castShadow=true; return m; }
+function leverHandle(x, y, side, rose, element, dir = -1, reach = 0.105){   // dir: the lever points to -x (default) or +x; always away from the lock edge. reach = its length from the axis, m
+  const g = new THREE.Group(), face = FACE(side); g.userData.element = element;
+  const plate = box(rose, rose, 0.009, 0.003, M.hw_black); plate.position.set(x, y, face + side*0.0045); g.add(plate);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.0125,0.0125,0.042,40), M.hw_black);
+  neck.rotation.x = Math.PI/2; neck.position.set(x, y, face + side*0.030); neck.castShadow = true; g.add(neck);
+  const back = 0.013, L = reach + back;     // the lever points away from the lock edge, towards the glass: 105 mm from the axis (photo) unless the platform says otherwise
+  const lever = box(L, 0.012, 0.019, 0.0035, M.hw_black); lever.position.set(x + dir*(L/2 - back), y, face + side*0.0535); g.add(lever);
+  return g;
+}
+function escutcheon(x, y, side, kind, w, h, element){
+  const g = new THREE.Group(), face = FACE(side); g.userData.element = element;
+  const plate = box(w, h, 0.007, 0.0035, M.hw_plate); plate.position.set(x, y, face + side*0.0035); g.add(plate);
+  const z = face + side*0.007;
+  const disc = (r, t, mat, dy=0) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r,r,t,48), mat); m.rotation.x = Math.PI/2; m.position.set(x, y+dy, z + side*t/2); m.castShadow = true; g.add(m); };
+  const bar = (bw, bh, mat, dx, dy, dz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(bw,bh,0.0012), mat); m.position.set(x+dx, y+dy, z + side*dz); g.add(m); };
+  if (kind==='cyl'){            // outside, lower lock: armoured protector Ø43 with the keyway
+    disc(0.0215, 0.003, M.hw_ring); disc(0.0195, 0.0055, M.hw_cyl);
+    bar(0.0105, 0.0026, M.hw_brass, 0, 0.0004, 0.0058); bar(0.0018, 0.0058, M.hw_brass, 0.0036, -0.0014, 0.0058);
+  } else if (kind==='keyRound'){ // outside, upper lock: round armoured shutter with the key slot
+    disc(0.019, 0.003, M.hw_ring); disc(0.017, 0.005, M.hw_cyl);
+    bar(0.011, 0.003, M.hw_ring, 0, 0.004, 0.0053);
+  } else if (kind==='key'){     // inside, upper lock: horizontal key slot under a slider
+    bar(0.034, 0.0095, M.hw_cyl, 0, 0, 0.0004); bar(0.026, 0.0032, new THREE.MeshBasicMaterial({color:0x050505}), 0, 0, 0.0011);
+  } else if (kind==='slot'){    // plain plate with a small key slot under a bright shutter (long-handle sets, both faces)
+    bar(0.015, 0.0046, M.hw_ring, 0, 0, 0.0005); bar(0.0085, 0.0016, new THREE.MeshBasicMaterial({color:0x050505}), 0, 0, 0.0012);
+  } else if (kind==='turn'){    // inside: night-latch thumb-turn in a ring
+    disc(0.0165, 0.003, M.hw_ring); disc(0.014, 0.004, M.hw_black);
+    const t = box(0.009, 0.03, 0.014, 0.003, M.hw_black); t.position.set(x, y, z + side*0.008); g.add(t);
+  } else if (kind==='pz'){      // inside, lower lock: euro-profile cylinder
+    disc(0.0088, 0.0025, M.hw_cyl, 0.006);
+    const stem = box(0.0105, 0.019, 0.0025, 0.002, M.hw_cyl); stem.castShadow = false; stem.position.set(x, y-0.005, z + side*0.00125); g.add(stem);
+    bar(0.0022, 0.009, M.hw_brass, 0, 0.006, 0.0028);
+  }
+  return g;
+}
+// long pull handle: a flat bar on posts. y0…y1 = ends of the bar, mounts = heights of its posts (the holes of the skin), m.
+// o.base = scene z of the surface the posts stand on (default: the leaf face of that side), o.w / o.d = bar section,
+// o.gap = clear space behind the bar, o.post = side of the square posts, o.arm = how far the bar stands to the side of
+// its posts (m along x; such a handle has a horizontal arm from each post to the bar).
+function pullHandle(x, y0, y1, side, mounts, o = {}){
+  const { w = 0.040, d = 0.020, gap = 0.045, post = 0.020, arm = 0, base = FACE(side), element = 'handle', mat = M.pull } = o;
+  const g = new THREE.Group(); g.userData.element = element;
+  const bar = box(w, y1 - y0, d, 0.002, mat); bar.position.set(x + arm, (y0 + y1)/2, base + side*(gap + d/2)); g.add(bar);
+  const sl = o.slant || 0;                     // slant: the foot stands this far (m, signed x) from the bar's axis; the leg runs to the bar at an angle
+  for (const y of mounts){
+    if (sl){ const dz = gap + 0.004, L = Math.hypot(sl, dz) + post*0.5, p = box(post, post, L, 0.0015, mat);
+      p.position.set(x + sl/2, y, base + side*(gap/2)); p.rotation.y = side*Math.atan2(-sl, dz); g.add(p);
+      const foot = box(post + 0.012, post + 0.012, 0.003, 0.0012, mat); foot.position.set(x + sl, y, base + side*0.0015); g.add(foot); continue; }
+    const p = box(post, post, gap + 0.004, 0.0015, mat); p.position.set(x, y, base + side*(gap/2)); g.add(p);
+    const foot = box(post + 0.012, post + 0.012, 0.003, 0.0012, mat); foot.position.set(x, y, base + side*0.0015); g.add(foot);
+    if (arm){ const a = box(Math.abs(arm) + post, post, d, 0.0015, mat); a.position.set(x + arm/2, y, base + side*(gap + d/2)); g.add(a); } }
+  return g;
+}
+// ---------- fillings: boxes and prisms given in CAD millimetres ----------
+// box from CAD ranges (mm) with world-scaled UVs (texture tile = 12 cm)
+const fills = [];
+function boxGeo(X0,X1,Y0,Y1,Z0,Z1){
+  const w=(Z1-Z0)/1000, h=(X1-X0)/1000, d=(Y1-Y0)/1000, TILE=0.12;
+  const geo=new THREE.BoxGeometry(w,h,d), uv=geo.attributes.uv, dims=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
+  for (let f=0; f<6; f++) for (let k=0;k<4;k++){ const i=f*4+k; uv.setXY(i, uv.getX(i)*dims[f][0]/TILE, uv.getY(i)*dims[f][1]/TILE); }
+  return geo;
+}
+function placeBox(m, X0,X1,Y0,Y1,Z0,Z1){
+  if (m.geometry) m.geometry.dispose();
+  m.geometry = boxGeo(X0,X1,Y0,Y1,Z0,Z1);
+  m.position.set(((Z0+Z1)/2-CZ)/1000, (X0+X1)/2/1000, -(Y0+Y1)/2/1000);
+}
+function cadBox(X0,X1,Y0,Y1,Z0,Z1,mat){
+  const m=new THREE.Mesh(undefined,mat); placeBox(m,X0,X1,Y0,Y1,Z0,Z1);
+  m.receiveShadow=true; m.userData.r=[X0,X1,Y0,Y1,Z0,Z1]; fills.push(m); return m;
+}
+// prism: contour (Z, Y) from a CAD cross-section, extruded along the height from X0 to X1
+function prismGeo(poly, X0, X1){
+  const sh = new THREE.Shape(poly.map(([Z,Y]) => new THREE.Vector2((Z-CZ)/1000, Y/1000)));
+  const g = new THREE.ExtrudeGeometry(sh, { depth:(X1-X0)/1000, bevelEnabled:false, curveSegments:1 });
+  g.rotateX(-Math.PI/2); g.translate(0, X0/1000, 0);
+  const uv = g.attributes.uv; for (let i=0;i<uv.count;i++) uv.setXY(i, uv.getX(i)/0.12, uv.getY(i)/0.12);
+  return g;
+}
+function cadPrism(poly, X0, X1, mat){
+  const m = new THREE.Mesh(prismGeo(poly,X0,X1), mat); m.receiveShadow = true;
+  m.userData.prism = { poly, X0, X1 }; fills.push(m); return m;
+}
+const co = m => { m.userData.cutOnly = true; m.visible = false; return m; };   // polystyrene is hidden inside the steel: shown only in the cutaway
+// flat parts: a rounded rectangle with an optional rounded hole, extruded between two planes
+function roundPlate(o, orad, h, hrad, depth, toScene, mat){
+  const rr = ([a,b,c,d], R, S) => { R = Math.min(R, (b-a)/2, (d-c)/2);
+    S.moveTo(a+R,c); S.lineTo(b-R,c); S.absarc(b-R,c+R,R,-Math.PI/2,0,false); S.lineTo(b,d-R); S.absarc(b-R,d-R,R,0,Math.PI/2,false);
+    S.lineTo(a+R,d); S.absarc(a+R,d-R,R,Math.PI/2,Math.PI,false); S.lineTo(a,c+R); S.absarc(a+R,c+R,R,Math.PI,1.5*Math.PI,false); return S; };
+  const sh = rr(o, orad, new THREE.Shape()); if (h) sh.holes.push(rr(h, hrad, new THREE.Path()));
+  const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled:false, curveSegments:12 }), p = g.attributes.position;
+  for (let i=0;i<p.count;i++) p.setXYZ(i, ...toScene(p.getX(i), p.getY(i), p.getZ(i)));
+  g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; return m;
+}
+// on a face Z = const of the CAD (a wall across the width): outline [X0,X1,Y0,Y1], from Z0 to Z1
+function facePlate(Z0, Z1, o, orad, h, hrad, mat){
+  return roundPlate(o, orad, h, hrad, Z1-Z0, (X, Y, t) => [(Z0 + t - CZ)/1000, X/1000, -Y/1000], mat);
+}
+// on a face Y = const of the CAD (the skin of a leaf): outline [Z0,Z1,X0,X1], from Y0 to Y1
+function skinPlate(Y0, Y1, o, orad, h, hrad, mat){
+  return roundPlate(o, orad, h, hrad, Y1-Y0, (Z, X, t) => [(Z - CZ)/1000, X/1000, -(Y1 - t)/1000], mat);
+}
+const grow = ([a,b,c,d], k) => [a-k, b+k, c-k, d+k];
+// a through hole that the STEP part does not have (client, 04.12: «отвори під анкери, через які видно мінвату»), on a face
+// Z = Zf of the CAD that looks towards +Z (out = +1) or -Z (out = -1): centre (X, Y), radius r. What is seen through it —
+// the mineral wool right behind the 1…1.5 mm of steel — is drawn on the face, 0.05 mm proud of it.
+function seenHole(Zf, out, X, Y, r, mat){
+  const z = Zf + out*0.05, t = 0.1;
+  return facePlate(out > 0 ? z : z - t, out > 0 ? z + t : z, [X-r, X+r, Y-r, Y+r], r, null, 0, mat);
+}
+// profile (u, v) swept along a length L; map(u, v, isEnd) -> [Z, X, Y] mm places it and makes the mitres
+function sweepSeal(prof, L, map){
+  const sh = new THREE.Shape(prof.outer.map(([u,v]) => new THREE.Vector2(u,v)));
+  if (prof.hole) sh.holes.push(new THREE.Path(prof.hole.map(([u,v]) => new THREE.Vector2(u,v))));
+  const g = new THREE.ExtrudeGeometry(sh, { depth:L, bevelEnabled:false, curveSegments:1 }), p = g.attributes.position;
+  for (let i=0;i<p.count;i++){ const [Zc,Xc,Yc] = map(p.getX(i), p.getY(i), p.getZ(i) > L*0.5); p.setXYZ(i, (Zc-CZ)/1000, Xc/1000, -Yc/1000); }
+  g.computeVertexNormals(); return g;
+}
+
+// manufacturer's nameplate («шильда») on an edge wall Z = const of a leaf (client, 01.12: it is a nameplate there, not a plug).
+// Z0…Z1 = the plate, standing out of the wall towards -Z; o = its outline [X0, X1, Y0, Y1], mm. The print is assumed.
+function nameplate(Z0, Z1, o, rad = 2){
+  const g = new THREE.Group(); g.userData.element = 'nameplate';
+  g.add(facePlate(Z0, Z1, o, rad, null, 0, M.nameplate));
+  const [X0, X1, Y0, Y1] = o, k = 1.6, p = new THREE.Mesh(new THREE.PlaneGeometry((Y1 - Y0 - 2*k)/1000, (X1 - X0 - 2*k)/1000), M.nameplate_print);
+  p.rotation.y = -Math.PI/2; p.position.set((Z0 - 0.06 - CZ)/1000, (X0 + X1)/2000, -(Y0 + Y1)/2000); p.receiveShadow = true; g.add(p);
+  return g;
+}
+// thrust bearing between the two halves of every hinge, shown as a bright steel ring (client, 01.12). heights = middle of
+// the bearing of each hinge, mm; the rings stand on the hinge axes of the leaves (`leaves.*.pivot`), o.dz = [m] shift of the
+// axis of each hinge towards the street where the STEP has a hinge off the common axis. Part of the element `hinge`.
+function hingeBearings(heights, o = {}){
+  const { r = 0.0105, h = 0.0075, dz = [] } = o, g = new THREE.Group(); g.userData.element = 'hinge'; frame.add(g);
+  for (const L of Object.values(CFG.leaves)) heights.forEach((X, i) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 56), M.bearing); m.position.set(L.pivot[0], X/1000, L.pivot[2] + (dz[i] || 0));
+    m.castShadow = m.receiveShadow = true; g.add(m); });
+  return g;
+}
+
+// JOINTS OF AN MDF ARCHITRAVE (client, 01.12: the architrave is three planks — two posts and the top one — with visible joints
+// at the two top corners). The planks of the STEP meet face to face, so nothing shows there. `trimJoints(X, [[Z0, Z1], …], Y0, Y1)`
+// draws each joint as a dark line 0.6 mm high at the height X across a post (width Z0…Z1, mm), on its face Y0 and round its
+// two edges down to its back Y1. The lines belong to the architrave (same caption, selected with it).
+function trimJoints(X, spans, Y0, Y1){
+  if (!M.trim_joint){ M.trim_joint = new THREE.MeshStandardMaterial({ color:0x0e0c0a, roughness:0.9, metalness:0 }); M.trim_joint.userData.base = M.lampre; }
+  const g = new THREE.Group(); frame.add(g);
+  for (const [Z0, Z1] of spans) g.add(cadBox(X - 0.3, X + 0.3, Y0 - 0.15, Y1, Z0 - 0.15, Z1 + 0.15, M.trim_joint));
+  return g;
+}
+// ============================================== PLATFORM GEOMETRY «classic-860» ==============================================
+// Classic Prime 860 x 2050 (client 04.12: Simfonia p1558, Laguna p1552, Briona p1682 — one STEP, «КС(Р)»,
+// ../src/new-classic-prime-860x2050.STEP). What the STEP does not contain: the filling of the frame and of the leaf, the
+// seals, the plugs of the strike holes and the regulator, the caps of the anchor holes, the hardware, the door viewer.
+// Built after platform-megapolis-860.js (same series of apartment doors), with the numbers of this file.
+// Numbers are CAD millimetres in the template's axes (X = height from the bottom of the posts, Y = depth with the inside +,
+// Z = width 0…860 from left to right as seen from the street IN THE AXES OF THE STEP: lock edge on the left, hinges on the
+// right), from tools/cad/outline.py (X 1600, 940, 1000, 1028, 1368; Z 300) and tools/cad/holes.py.
+// Card (both models): leaf 100 mm, metal 1.5 mm, MDF 16 mm outside and 10 mm inside, mineral wool in the leaf and in the
+// frame («лутка» 110 mm, bent two-step profile), Kale 257 + Kale 252 + night latch, regulator of the closing pressure,
+// three hinges with a ball, stainless threshold, MDF architraves 90 mm flush with the overlay, hidden fixing.
+// NO DRAWING of the seals (number and profile assumed: two contours on the leaf, one per step of the frame).
+const BUILD = CFG.build || {};
+FACE = side => side>0 ? 0.0368 : -0.0615;                // outer face of the outer overlay (Y -36.8) / inner face of the inner overlay (Y 61.5)
+M.lock_upper = M.steel_raw.clone(); M.lock_lower = M.steel_raw.clone(); M.latch = M.steel_raw.clone();   // lock bodies from the STEP
+const HX = (108 - CZ)/1000;                              // locks and handle: holes of both overlays at Z 108
+const hardware = new THREE.Group(); leafInner.add(hardware);
+const mirZ = 860, mirP = p => p.map(([Z,Y]) => [mirZ-Z, Y]);          // the hinge post is the mirror of the lock post
+
+// ---------- architrave: three MDF planks (STEP «Лиштва»: posts Z -63…28 and 832…923 up to X 2013, the top plank above ----------
+trimJoints(2013, [[-63, 28], [832, 923]], -32, -13);
+
+// ---------- hardware on the holes of the overlays (tools/cad/holes.py), all at Z 108 ----------
+//   X 1334  slot 40 x 20 of the upper lock (Kale 257)    outside and inside: plate with the key slot
+//   X 1169  Ø20, inner overlay only                      thumb-turn of the night latch
+//   X  991  Ø20 spindle                                  lever handle, both faces
+//   X  898  Ø50 cylinder of the lower lock (Kale 252)    outside: armoured protector, inside: cylinder plate
+// Product photos (Simfonia, Laguna): black square MoDo set, lever handle (the card's line «ручка вертикальна Wala» is not
+// what the photos show). Sizes as on Megapolis Kale (same set).
+hardware.add(escutcheon(HX, 1.334, +1, 'slot', 0.069, 0.090, 'lock_upper'));
+hardware.add(leverHandle(HX, 0.991, +1, 0.062, 'handle', +1));
+hardware.add(escutcheon(HX, 0.898, +1, 'cyl', 0.068, 0.088, 'lock_lower'));
+hardware.add(escutcheon(HX, 1.334, -1, 'key', 0.060, 0.080, 'lock_upper'));
+hardware.add(escutcheon(HX, 1.169, -1, 'turn', 0.052, 0.052, 'latch'));
+hardware.add(leverHandle(HX, 0.991, -1, 0.053, 'handle', +1));
+hardware.add(escutcheon(HX, 0.898, -1, 'pz', 0.060, 0.080, 'lock_lower'));
+
+// ---------- door viewer: hole Ø17 of both overlays (Z 430, X 1491) ----------
+if (BUILD.viewer !== false){
+  const g = new THREE.Group(); g.userData.element = 'viewer'; leafInner.add(g);
+  const vx = (430 - CZ)/1000, vy = 1.491;
+  const disc = (r, t, z, mat) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, t, 40), mat); m.rotation.x = Math.PI/2; m.position.set(vx, vy, z); m.castShadow = true; g.add(m); };
+  const out = box(0.040, 0.040, 0.005, 0.005, M.hw_plate); out.position.set(vx, vy, FACE(+1) + 0.0025); g.add(out);
+  disc(0.0125, 0.003, FACE(+1) + 0.0062, M.hw_ring); disc(0.0075, 0.0008, FACE(+1) + 0.0079, M.glass);
+  const inn = box(0.032, 0.032, 0.006, 0.004, M.hw_black); inn.position.set(vx, vy, FACE(-1) - 0.003); g.add(inn);
+  disc(0.009, 0.002, FACE(-1) - 0.0068, M.hw_plate);
+}
+
+// ---------- frame: one bent profile with two steps, filled with mineral wool ----------
+// Lock post (outline X 1600): face Y -13…-11.8 from Z 0 to 40, rebate wall Z 38.8…40 (Y -10…57.7: the strikes), step
+// Y 59.5…60.7 (Z 41.8…57), inner wall Z 58.8…60 (Y 62.5…94: the anchor holes), back Y 95.8…97; the wall side Z 0…1.2
+// is open between Y 0 and 84 and the fixing ear «Вухо бокове» lies on it, leaning from Z -0.3 (Y -10) to 2.4 (Y 90),
+// with Ø10 holes for the anchors at X 303, 1000, 1697 (the STEP has them): the wool, from Z 2.6, shows in them.
+const FR = [[2.6,-11.6],[38.6,-11.6],[38.6,60.9],[58.6,60.9],[58.6,95.6],[2.6,95.6]];
+const notched = (a, b) => [[2.6,-11.6],[38.6,-11.6],[38.6,a],[22,a],[22,b],[38.6,b],[38.6,60.9],[58.6,60.9],[58.6,95.6],[2.6,95.6]];
+// strike holes of the rebate wall of the lock post (face Z 40): [X0, X1, Y0, Y1], corner radius; latch: the regulator
+const STRIKES = [
+  { r:[ 902.3,  978.7, 5.2, 28.8], rad:11.7 },                                  // bolts of Kale 252
+  { r:[1014.5, 1041.5, 3.0, 43.7], rad:3.5, latch:true },                       // latch: regulator (card: «регулятор притвору»)
+  { r:[1329.2, 1406.8, 5.3, 28.8], rad:11.8 },                                  // bolts of Kale 257
+];
+const thermal = new THREE.Group(); frame.add(thermal);
+{ const PM = 2, FACE_Z = 40;
+  let x = 1;
+  for (const s of STRIKES){
+    const [x0,x1,y0,y1] = s.r;
+    thermal.add(cadPrism(FR, x, x0-PM, M.wool_f)); thermal.add(cadPrism(notched(y0-PM, y1+PM), x0-PM, x1+PM, M.wool_f)); x = x1+PM;
+    const cup = new THREE.Group(); cup.userData.element = s.latch ? 'regulator' : 'plugs'; thermal.add(cup);
+    cup.add(cadBox(x0-1.3, x1+1.3, y0-1.3, y1+1.3, 22.2, 38.7, M.plug_in));
+    const piece = new THREE.Group(); piece.userData.element = s.latch ? 'regulator' : 'plugs'; thermal.add(piece);
+    if (!s.latch) piece.add(facePlate(FACE_Z, FACE_Z+0.8, grow(s.r, 3), s.rad+3, grow(s.r, -0.6), Math.max(s.rad-0.6, 0.4), M.plug));
+    else {   // eccentric regulator: a steel plate with the slot for the latch and the adjusting screw below it (shape assumed)
+      piece.add(facePlate(FACE_Z, FACE_Z+1.5, [x0-3, x1+3, y0-2, y1+8], 2.5, [x0+2, x1-2, y0+4, y1-6], 1.2, M.regulator));
+      const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.0046, 0.0046, 0.0018, 28), M.regulator);
+      screw.rotation.z = Math.PI/2; screw.position.set((FACE_Z+1.5+0.9-CZ)/1000, (x0+x1)/2000, -(y1+2)/1000); piece.add(screw);
+    }
+  }
+  thermal.add(cadPrism(FR, x, 1999, M.wool_f));
+  thermal.add(cadPrism(mirP(FR), 1, 1999, M.wool_f));                          // hinge post: no openings in its rebate wall
+}
+// anchor holes Ø20 of the inner wall (Z 58.8…60 / 800…801.2; X 303, 1000, 1697; Y 68.3…88.3): plastic caps, in the colour
+// of the frame (as on the apartment doors, client 03.12: the caps stay inside, the wool shows in the holes of the ears)
+{ const caps = new THREE.Group(); caps.userData.element = 'plugs'; thermal.add(caps);
+  for (const X of [303, 1000, 1697]){
+    caps.add(facePlate(60.0, 61.4, [X-12, X+12, 66.3, 90.3], 12, null, 0, M.plug));
+    caps.add(facePlate(mirZ-61.4, mirZ-60.0, [X-12, X+12, 66.3, 90.3], 12, null, 0, M.plug));
+  }
+}
+// lintel (outline Z 300: face X 2000…2025, rebate wall X 2000…2001.2, step Y 59.5…60.7 down to X 1985, wall X 1982…1983.2,
+// top open to the wall side; ear «Вухо верхнє» over it) and threshold (its mirror: X -25…18, under the stainless cover)
+thermal.add(cadBox(2001.4, 2023.6, -11.6, 95.6, 3, 857, M.wool_f)); thermal.add(cadBox(1983.4, 2001.4, 60.9, 95.6, 3, 857, M.wool_f));
+thermal.add(cadBox(-23.6, -1.4, -11.6, 95.6, 3, 857, M.wool_f)); thermal.add(cadBox(-1.4, 16.6, 60.9, 95.6, 3, 857, M.wool_f));
+
+// ---------- leaf: mineral wool between the facade sheet (Y -20.8…-20) and the inner flanges (Y 50.5) ----------
+// Stiles (outline X 1600): lock side wall Z 50…51, hinge side Z 809…810; rails: walls X 8…9 and 1991…1992, inner flanges to
+// X 38 / 1962. The ribs «Кутник» and the lock bodies stay inside the wool (hidden).
+const leafFill = new THREE.Group(); leafInner.add(leafFill);
+leafFill.add(cadBox(9.2, 1990.8, -19.8, 50.3, 51.2, 808.8, M.wool));
+
+// ---------- seals: two contours on the leaf, one per step of the frame (NO DRAWING: assumed) ----------
+//   1) on the back of the outer flange of the leaf edge (Y -19; lock side from Z 33, top from X 2007, hinge side to Z 827),
+//      against the face of the frame (Y -13): the overlap is 7 mm (Z 33…40), the seal sits there;
+//   2) on the flange of the moulding (Y 52.5; Z 50…72.5 / 787.5…810), against the step of the frame (Y 59.5, Z 41.8…57).
+// Chevron profile of Tower, scaled to the overlaps. Each runs up the lock edge, across the top and down the hinge edge.
+const LEAF_SEAL = { outer:[[2.5,-4.2],[14,1.4],[14,-1.2],[9.5,-3.4],[15,-3.4],[15,-6],[3.4,-6],[2.5,-5]] };
+{ const g = new THREE.Group(); leafInner.add(g); const LXB = 12;
+  for (const [ZL, ZR, XT, base, sc] of [[33, 827, 2007, -19, 0.5], [50.5, 809.5, 1991.5, 52.0, 0.45]]){
+    const yv = v => base + v + 6;
+    for (const geo of [
+      sweepSeal(LEAF_SEAL, XT-LXB, (u,v,e) => [ZL + u*sc, e ? XT - u*sc : LXB, yv(v)]),
+      sweepSeal(LEAF_SEAL, XT-LXB, (u,v,e) => [ZR - u*sc, e ? XT - u*sc : LXB, yv(v)]),
+      sweepSeal(LEAF_SEAL, ZR-ZL,  (u,v,e) => [e ? ZR - u*sc : ZL + u*sc, XT - u*sc, yv(v)]),
+    ]){ const m = new THREE.Mesh(geo, M.leafSeal); m.receiveShadow = m.castShadow = true; g.add(m); }
+  }
+}
+// ============================================== MODEL GEOMETRY: 251 Laguna, Classic Prime ==============================================
+// Everything the STEP does not contain is built by shared/platform-classic-860.js; the grooves and the black glass of the
+// outer overlay are real geometry made by the CAD tools (parts.py, PATTERN). Nothing is added here.
+// ============================================== TEMPLATE: stepped section engine (heights in series.js / door-config.js) ==============================================
+// ---------- stepped section (client: like the manufacturer's layer chart) ----------
+// Every layer is cut at its own height, rising from the outside in: Lampre sheet, polystyrene, steel, foil, mineral wool,
+// cork, inner MDF overlay. Cut contours of steel/MDF/glass/Lampre are exact CAD sections taken at X = 1.6 m; the door is
+// prismatic between 1.49 m (top of the middle hinge pocket) and 1.64 m (upper hinge pocket), so the
+// steel, Lampre and glass steps stay inside that range and their caps are simply moved to the step height. The inner
+// layers (wool, cork, MDF) are plain slabs up to 1.75 m and may step higher.
+const CUT = CFG.section.capHeight;                        // height the cap contours were taken at
+const SEC = CFG.section.steps, SEC_DEFAULT = CFG.section.other, SEC_MIN = Math.min(SEC_DEFAULT, ...Object.values(SEC));
+const secPlanes = new Map();
+const planeAt = h => { if (!secPlanes.has(h)) secPlanes.set(h, new THREE.Plane(new THREE.Vector3(0,-1,0), h + 0.0004)); return secPlanes.get(h); };
+const secH = mt => SEC[MAT2KEY.get(mt)] ?? SEC[MAT2KEY.get(baseOf(mt))] ?? SEC_DEFAULT;
+// section.split (config): the part of a material that lies deeper than `depth` metres behind the door's outer plane becomes
+// its variant `inner`, which gets its own step. Triangles are sorted by their centre; the mesh must not straddle the depth.
+const SPLITS = (CFG.section.split || []).map(r => { if (!M[r.material]) throw new Error('section.split: unknown material ' + r.material); M[r.inner] = variant(M[r.material]); return r; });
+paintExtra(FINISHES.find(x => x.id === currentFinish));   // the split materials were created after the first applyFinish
+function splitMesh(mesh){
+  const r = SPLITS.find(r => mesh.material === M[r.material] && r.part === partOf(mesh)); if (!r) return;
+  const g = mesh.geometry, pos = g.attributes.position, idx = g.index.array, v = new THREE.Vector3(), keep = [], move = [];
+  mesh.updateMatrix(); const e = mesh.matrix.elements, zOf = i => { v.fromBufferAttribute(pos, i); return e[2]*v.x + e[6]*v.y + e[10]*v.z + e[14]; };
+  for (let i=0;i<idx.length;i+=3) ((zOf(idx[i]) + zOf(idx[i+1]) + zOf(idx[i+2]))/3 < -r.depth ? move : keep).push(idx[i], idx[i+1], idx[i+2]);
+  if (!move.length) return;
+  const g2 = new THREE.BufferGeometry(); for (const k in g.attributes) g2.setAttribute(k, g.attributes[k]);      // same vertices, other triangles
+  g2.setIndex(move); g.setIndex(keep); g.boundingBox = g.boundingSphere = null;
+  const m2 = new THREE.Mesh(g2, M[r.inner]); m2.name = mesh.name + '_inner';
+  m2.position.copy(mesh.position); m2.quaternion.copy(mesh.quaternion); m2.scale.copy(mesh.scale);
+  m2.castShadow = mesh.castShadow; m2.receiveShadow = mesh.receiveShadow; Object.assign(m2.userData, mesh.userData);
+  mesh.parent.add(m2);
+}
+// RAW MDF (client, 01.12: «на внутрішній частині та при розрізі МДФ-накладки має бути не колір, а структура МДФ»). A series
+// that says `mdf: { raw: { <material>: side } }` gets, for every MDF board of those materials (overlays, architraves), the
+// film only on its face: the back, the edges that go through the whole thickness (outer edges, holes) and the cut of the
+// section show the bare fibreboard. side = where the face looks: +1 the street, -1 the room; 0 = only the cut of the section
+// is bare (a profiled part whose edges are its visible faces, e.g. the lining of a frame). Milled grooves and pockets
+// keep the film (their walls do not reach the back of the board). Each material gets two variants — `<material>_raw` for
+// those triangles and `<material>Edge` for the cut face of the section — so captions, selection and steps stay the board's.
+const MDF_RAW = (CFG.mdf && CFG.mdf.raw) || null;
+const EDGES_RAW = !CFG.mdf || CFG.mdf.edges !== 'film';   // `mdf: { edges:'film' }`: the film also wraps the through edges, only the back and the cut are bare
+if (MDF_RAW) for (const k of Object.keys(MDF_RAW)){
+  if (!M[k]) continue;
+  const mk = rep => { const t = grainTex(77, '#9b7958', ['#a88665', '#8e6c4c', '#b08f6d', '#836245'], 26000, 0.5, 1.3); t.repeat.set(rep, rep);
+    const m = new THREE.MeshStandardMaterial({ map:t, roughness:0.92, metalness:0 }); m.userData.base = baseOf(M[k]); return m; };
+  M[k + '_raw'] = mk(5); M[k + 'Edge'] = mk(0.6);                    // mesh uv are metres, cap uv are 0.12 m: the same grain size on both
+}
+function rawSplit(mesh, name){
+  const dir = MDF_RAW && MDF_RAW[name]; if (!dir || !M[name + '_raw'] || !mesh.geometry.index) return;
+  const g = mesh.geometry, pos = g.attributes.position, idx = g.index.array, P = new Float32Array(pos.count*3), v = new THREE.Vector3();
+  mesh.updateMatrix(); let back = Infinity;
+  for (let i=0;i<pos.count;i++){ v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrix); P[i*3] = v.x; P[i*3+1] = v.y; P[i*3+2] = v.z*dir; back = Math.min(back, v.z*dir); }
+  const keep = [], raw = [];
+  for (let i=0;i<idx.length;i+=3){
+    const a = idx[i]*3, b = idx[i+1]*3, c = idx[i+2]*3;
+    const ux = P[b]-P[a], uy = P[b+1]-P[a+1], uz = P[b+2]-P[a+2], wx = P[c]-P[a], wy = P[c+1]-P[a+1], wz = P[c+2]-P[a+2];
+    const nx = uy*wz - uz*wy, ny = uz*wx - ux*wz, nz = (ux*wy - uy*wx)*dir, len = Math.hypot(nx, ny, nz), k = len ? nz/len : 1;   // dir flips the handedness with z
+    const isRaw = k < -0.25 || (EDGES_RAW && k <= 0.25 && Math.min(P[a+2], P[b+2], P[c+2]) <= back + 0.0006);
+    (isRaw ? raw : keep).push(idx[i], idx[i+1], idx[i+2]);
+  }
+  if (!raw.length) return;
+  const g2 = new THREE.BufferGeometry(); for (const k in g.attributes) g2.setAttribute(k, g.attributes[k]);
+  g2.setIndex(raw); g.setIndex(keep); g.boundingBox = g.boundingSphere = null;
+  const m2 = new THREE.Mesh(g2, M[name + '_raw']); m2.name = mesh.name + '_raw';
+  m2.position.copy(mesh.position); m2.quaternion.copy(mesh.quaternion); m2.scale.copy(mesh.scale);
+  m2.castShadow = mesh.castShadow; m2.receiveShadow = mesh.receiveShadow; Object.assign(m2.userData, mesh.userData);
+  mesh.parent.add(m2);
+}
+renderer.localClippingEnabled = true;
+const capGroups = {};
+for (const k in PARTS){ capGroups[k] = new THREE.Group(); capGroups[k].visible = false; PARTS[k].add(capGroups[k]); }
+function b64(s, T){ const b=atob(s), u=new Uint8Array(b.length); for (let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return new T(u.buffer); }
+for (const [key, d] of Object.entries(window.DOOR_CAPS || {})){
+  const [grp, mat] = key.split('__');
+  const pos = b64(d.v, Float32Array), idx = b64(d.i, Uint32Array);
+  if (mat === 'mdf_white' || mat === 'mdf_white_insert') for (let i=2;i<pos.length;i+=3) pos[i] -= OVERLAY_SHIFT;   // overlay moved out by the cork
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos,3)); g.setIndex(new THREE.BufferAttribute(idx,1));
+  const n = new Float32Array(pos.length), uv = new Float32Array(pos.length/3*2);
+  for (let i=0;i<pos.length/3;i++){ n[i*3+1]=1; uv[i*2]=pos[i*3]/0.12; uv[i*2+1]=pos[i*3+2]/0.12; }
+  g.setAttribute('normal', new THREE.BufferAttribute(n,3)); g.setAttribute('uv', new THREE.BufferAttribute(uv,2));
+  const capMat = M[mat + 'Edge'] || M[mat] || M.powder_dark;      // the cut face of a glass material is its «…Edge» material: glass -> glassEdge, and so for a glass unit that is an element of its own (glass_side -> glass_sideEdge)
+  const m = new THREE.Mesh(g, capMat); m.receiveShadow = true; m.userData.cap = true; (capGroups[grp] || capGroups.frame).add(m); splitMesh(m);
+}
+let sectionOn = false;
+function setSection(on){
+  sectionOn = on;
+  for (const k in capGroups) capGroups[k].visible = on;
+  const mats = new Set();
+  for (const root of Object.values(PARTS)) root.traverse(o => {
+    if (!o.isMesh) return;
+    if (o.userData.cap){ o.position.y = secH(o.material) - CUT; return; }       // cap sits on its layer's step
+    mats.add(o.material);
+  });
+  for (const mt of mats){ mt.clippingPlanes = on ? [planeAt(secH(mt))] : null; mt.clipShadows = true; if (!mt.userData.keepSide) mt.side = on ? THREE.DoubleSide : THREE.FrontSide; mt.needsUpdate = true; }
+  for (const m of fills){
+    const lim = secH(m.material)*1000;
+    if (m.userData.prism){ const {poly,X0,X1} = m.userData.prism, top = on ? Math.min(X1, lim) : X1;
+      m.visible = top > X0 + 0.5; if (m.visible){ m.geometry.dispose(); m.geometry = prismGeo(poly, X0, top); } continue; }
+    const [X0,X1,Y0,Y1,Z0,Z1] = m.userData.r, top = on ? Math.min(X1, lim) : X1;
+    m.visible = (!m.userData.cutOnly || on) && top > X0 + 0.5; if (m.visible) placeBox(m, X0, top, Y0,Y1,Z0,Z1);
+  }
+  M.glassEdge.clippingPlanes = null;
+  // the AO pre-pass draws everything with one material, so it can only use one plane: the lowest step (no ghost geometry above the steps)
+  if (typeof gtao !== 'undefined'){ gtao.normalMaterial.clippingPlanes = on ? [planeAt(SEC_MIN)] : null; gtao.normalMaterial.side = on ? THREE.DoubleSide : THREE.FrontSide; gtao.normalMaterial.needsUpdate = true; }
+}
+
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+function onModel(gltf){
+  const meshes = []; gltf.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
+  for (const o of meshes){
+    let [grp, mat] = o.name.split('__');
+    // series / door-config.js `frameMerge: ['steel_raw', …]` (client, 04.12: «об'єднати з коробом, зробити в 1 колір»): the
+    // fixing ears, plates and clips of the frame are drawn, selected and captioned as the frame itself (powder_frame).
+    if (grp === 'frame' && (CFG.frameMerge || []).includes(mat)) mat = 'powder_frame';
+    o.material = M[mat] || M.powder_dark;
+    o.castShadow = mat !== 'glass'; o.receiveShadow = true;
+    const world = o.matrixWorld.clone(); o.removeFromParent();
+    o.applyMatrix4(world);
+    if (mat === 'mdf_white' || mat === 'mdf_white_insert') o.position.z -= OVERLAY_SHIFT;   // white overlay sits on the 3 mm cork
+    if ((CFG.uvTurn || []).includes(mat)){ const uv = o.geometry.attributes.uv; for (let i=0;i<uv.count;i++) uv.setXY(i, uv.getY(i), -uv.getX(i)); uv.needsUpdate = true; }   // door-config.js `uvTurn`: the finish of these meshes runs at 90° (a film laid crosswise)
+    (PARTS[grp] || frame).add(o); splitMesh(o); rawSplit(o, mat);
+  }
+  doorRoot.updateMatrixWorld(true); for (const f of AFTER_MODEL) f(meshes);
+  document.getElementById('loader').hidden = true;
+}
+try {
+  const bin = Uint8Array.from(atob(window.DOOR_GLB), c => c.charCodeAt(0)).buffer;
+  loader.parse(bin, '', onModel, () => { document.getElementById('loader').textContent = 'Не вдалося завантажити модель. Оновіть сторінку.'; });
+} catch(e){ document.getElementById('loader').textContent = 'Не вдалося завантажити модель. Оновіть сторінку.'; }
+
+
+// ============================================== TEMPLATE: post-processing, views, element selection ==============================================
+// ---------- post: ambient occlusion + vignette ----------
+const rt = new THREE.WebGLRenderTarget(1, 1, { type:THREE.HalfFloatType, samples:4 });
+const composer = new EffectComposer(renderer, rt);
+composer.addPass(new RenderPass(scene, camera));
+const gtao = new GTAOPass(scene, camera, 1, 1);
+{ const ro = gtao.renderOverride.bind(gtao);       // the brand pattern is a flat overlay: keep it out of the AO depth/normal buffer
+  // Section (client 02.12, «прозорість», «ребра жорсткості вилізли»): every material is cut at its own step, so the AO
+  // depth/normal buffer must be cut the same way. One override material clipped at the lowest step left a band above it
+  // where the AO saw the ribs, the steel and the wool behind a board that is still drawn there, and painted their shading
+  // onto that board as if it were glass. In the section each mesh gets the normal material clipped at its own plane.
+  const aoMats = new Map();
+  gtao.renderOverride = (renderer, om, ...rest) => {
+    const m = camera.layers.mask; camera.layers.disable(PATTERN_LAYER);
+    if (sectionOn && om){
+      const swapped = [];
+      scene.traverse(o => { if (!o.isMesh || Array.isArray(o.material)) return;
+        const pl = (o.material.clippingPlanes && o.material.clippingPlanes[0]) || null, key = pl ? pl.constant.toFixed(5) : '-';
+        let nm = aoMats.get(key); if (!nm){ nm = om.clone(); nm.side = THREE.DoubleSide; aoMats.set(key, nm); }
+        nm.clippingPlanes = pl ? [pl] : null; swapped.push(o, o.material); o.material = nm; });
+      const [target, clearColor, clearAlpha] = rest, oc = new THREE.Color(), oa = renderer.getClearAlpha(), ac = renderer.autoClear;
+      renderer.getClearColor(oc); renderer.setRenderTarget(target); renderer.autoClear = false;   // GTAOPass.renderOverride without the scene-wide override
+      renderer.setClearColor(om.clearColor || clearColor); renderer.setClearAlpha(om.clearAlpha || clearAlpha || 0); renderer.clear();
+      try { renderer.render(scene, camera); } finally { for (let i=0;i<swapped.length;i+=2) swapped[i].material = swapped[i+1];
+        renderer.autoClear = ac; renderer.setClearColor(oc); renderer.setClearAlpha(oa); }
+    } else ro(renderer, om, ...rest);
+    camera.layers.mask = m; }; }
+gtao.updateGtaoMaterial({ radius:0.18, distanceExponent:1.4, thickness:1.0, scale:1.0, samples:12 });
+gtao.updatePdMaterial({ lumaPhi:10, depthPhi:2, normalPhi:3, radius:6, rings:2, samples:16 });
+gtao.blendIntensity = 0.9;
+composer.addPass(gtao);
+composer.addPass(new OutputPass());
+composer.addPass(new ShaderPass({
+  uniforms:{ tDiffuse:{value:null}, uAmt:{value:0.1} },
+  vertexShader:`varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader:`uniform sampler2D tDiffuse; uniform float uAmt; varying vec2 vUv;
+    float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+    void main(){ vec4 c=texture2D(tDiffuse,vUv); vec2 d=vUv-.5; float v=1.-uAmt*dot(d,d)*1.6;
+      c.rgb*=v; c.rgb+= (h(vUv*1000.)-.5)/255.*2.; gl_FragColor=c; }`
+}));
+
+// ---------- views & presentation motion ----------
+const VIEWS = { out:{...CFG.views.out}, in:{...CFG.views.in}, cut:{...CFG.views.cut} };
+if (CFG.door.mirror) VIEWS.cut = { pos:[-VIEWS.cut.pos[0], VIEWS.cut.pos[1], VIEWS.cut.pos[2]], tgt:[-VIEWS.cut.tgt[0], VIEWS.cut.tgt[1], VIEWS.cut.tgt[2]] };   // the cutaway keeps showing the same corner of the door
+const VIEW_DIR = { out:[...CFG.views.out.pos], in:[...CFG.views.in.pos] };   // direction of the fitted views
+let camAnim = null, current = 'out';
+function goView(name){
+  const v = VIEWS[name]; current = name;
+  camAnim = { t:0, p0:camera.position.clone(), p1:new THREE.Vector3(...v.pos), q0:controls.target.clone(), q1:new THREE.Vector3(...v.tgt) };
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view===name)));
+}
+camera.position.set(...VIEWS.out.pos);
+
+let open = false, openK = 0;                              // openK: 0 = shut … 1 = open; every leaf turns by openK × its `open` angle
+const btnOpen = document.getElementById('btnOpen');
+btnOpen.addEventListener('click', () => {
+  open = !open;
+  btnOpen.querySelector('span').textContent = open ? 'Зачинити' : 'Відчинити';
+});
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => goView(b.dataset.view)));
+const btnCut = document.getElementById('btnCut');
+btnCut.addEventListener('click', () => {
+  deselect();                                             // the cut changes what is visible: start clean
+  const on = !sectionOn; setSection(on); btnCut.setAttribute('aria-pressed', String(on));
+  if (on) goView('cut'); else goView('out');
+});
+
+// a slow camera sway runs for presentation after a pause
+let lastInput = performance.now();
+function wake(){ lastInput = performance.now(); }
+['pointermove','pointerdown','keydown','wheel','touchstart'].forEach(e => addEventListener(e, wake, { passive:true }));
+controls.addEventListener('start', () => { camAnim = null; wake(); moving = true; });
+controls.addEventListener('end', () => { moving = false; settleAt = performance.now() + 450; });
+let moving = false, settleAt = 0, aoLevel = 0, stillSince = 0; const lastCam = new THREE.Vector3(), lastTgt = new THREE.Vector3(); // AO is switched off while the camera moves to keep motion fluid
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ease = t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+let afterResize = () => {};                              // set by the selection code further down (outline mask size)
+function resize(){
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false); composer.setSize(w, h); gtao.setSize(w*DPR, h*DPR);
+  camera.aspect = w/h; camera.fov = w < 640 ? 36 : 28;
+  // desktop: the right column takes room, so the picture is shifted left by a view offset (ray casts and projections follow it).
+  // Mockup: the door's centre sits at 46.9 % of the window width.
+  viewShift = w > 760 ? Math.round(w*0.037) : 0;
+  if (viewShift) camera.setViewOffset(w, h, viewShift, 0, w, h); else camera.clearViewOffset();
+  afterResize(w, h); fitSpec();
+  // fit of the facade/interior views, from the door size in the config. Desktop (mockup): the door fills 85 % of the window
+  // height, but never more than 37 % of its width. Phones: the whole door stays in frame between the cards.
+  const asp = w/h, T = 2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)), DW = CFG.door.width/1000, DH = CFG.door.height/1000;
+  const dist = w > 760 ? Math.max(DH/(T*0.82) + DW*0.18, DW*1.02/(T*asp*0.37)) : (asp < 0.8 ? 6.8 : 5.6)*DH/2.05;
+  for (const k of ['out','in']){ const d = VIEW_DIR[k], hl = Math.hypot(d[0], d[2]); VIEWS[k].pos = [d[0]/hl*dist, d[1], d[2]/hl*dist]; }
+  scene.fog.near = Math.max(7, dist + 0.2); scene.fog.far = scene.fog.near + 13;      // the backdrop fog starts behind the door: a unit taller than 2.05 m (a door with a transom) is framed from further than 7 m on a phone
+  camera.updateProjectionMatrix(); layoutPattern(w, h);
+}
+addEventListener('resize', resize); resize(); camera.position.set(...VIEWS.out.pos);
+
+// zoom-to-cursor keeps moving the camera along the cursor ray, so a deep zoom could pass through the door
+// slab. While the door is shut, hold the camera 3.5 cm off the leaf face / frame on whichever side it is on.
+// ---------- element descriptions (ABWEHR Thermix layer chart), shown on click ----------
+const colorName = () => (FINISHES.find(f => f.id === currentFinish) || FINISHES[0]).name;
+const INFO = {};
+for (const [k, t] of Object.entries(CFG.texts)) INFO[k] = part => { const a = Array.isArray(t) ? t : (t[part] || (part === 'frame' ? t.frame : t.leaf)); return [a[0], (a[1] || '').replace('{color}', colorName())]; };
+const MAT2KEY = new Map(); for (const [k,v] of Object.entries(M)) if (v && v.isMaterial && !MAT2KEY.has(v)) MAT2KEY.set(v,k);   // first name wins (lampre_trim is an alias)
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const shown = o => { for (let p=o; p; p=p.parent) if (!p.visible) return false; return true; };
+const matOf = o => Array.isArray(o.material) ? o.material[0] : o.material;
+// ELEMENTS. People click products, not parts, so several meshes can be one element: selected as a whole, one caption
+// (`texts[name]`). A mesh belongs to an element in one of three ways:
+//   - it is inside a piece: the nearest parent group with userData.element = name (furniture built in MODEL GEOMETRY);
+//   - its material is listed under that name in `elements` of series.js or door-config.js (hinge halves, glass + its insert);
+//   - its material itself has the name of an element that pieces use (the lock body from the STEP).
+// An element ignores the leaf/frame split and is outlined only where it is visible.
+const pieceOf = o => { for (let p=o; p; p=p.parent) if (p.userData.element) return p; return null; };
+const MAT_EL = new Map(); for (const [el, mats] of Object.entries(CFG.elements || {})) for (const m of mats) MAT_EL.set(m, el);
+let PIECE_ELS = null;
+const elementOf = o => { const g = pieceOf(o); if (g) return g.userData.element;
+  if (!PIECE_ELS){ PIECE_ELS = new Set(); scene.traverse(q => { if (q.userData.element) PIECE_ELS.add(q.userData.element); }); }
+  const mt = matOf(o), k = MAT2KEY.get(mt), kb = MAT2KEY.get(baseOf(mt));
+  return MAT_EL.get(k) || MAT_EL.get(kb) || (PIECE_ELS.has(kb) ? kb : null); };
+function describeAt(cx, cy){
+  const r = canvas.getBoundingClientRect();
+  ndc.set((cx-r.left)/r.width*2-1, -((cy-r.top)/r.height)*2+1); ray.setFromCamera(ndc, camera);
+  for (const h of ray.intersectObject(scene, true)){
+    const o = h.object; if (!o.isMesh || !shown(o)) continue;
+    const mt = matOf(o), k = MAT2KEY.get(mt);
+    if (sectionOn && !o.userData.cap && h.point.y > secH(mt) + 0.0004) continue;                  // cut away on its step
+    if (!k && (mt.transparent || !mt.depthWrite || !o.castShadow && !o.receiveShadow)) continue;   // shadow blob, helpers
+    const grp = pieceOf(o), el = elementOf(o);                       // part of an element: one caption for all of it
+    const f = el ? INFO[el] : k && (INFO[k] || INFO[MAT2KEY.get(baseOf(mt))]); if (!f) return null;
+    const part = partOf(o);
+    return { d: f(part), p: h.point.clone(), key: el ? 'E' + el : k + ':' + part, mt, part, el, obj: o, grp };
+  }
+  return null;
+}
+
+
+// Selection by click (client): the element gets an orange outline in the main view, and the thumbnail in the right column
+// zooms in on it (live, with a short zoom-in), with the name and description under it. A click on the same element, on
+// empty space or Esc clears it; colour, open/close and view buttons keep it, the section button clears it.
+// "Element" = every mesh of one material on one part (a leaf or the frame), or everything of one named element (see ELEMENTS).
+const stageEl = document.getElementById('stage'), thumbView = document.getElementById('thumbView');
+const coLine = document.getElementById('coLine'), coDot = document.getElementById('coDot'), coCap = document.getElementById('coCap');
+const ACCENT = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#ee762f');
+
+// --- outline: the selected meshes are drawn white into a mask (layer 1), a screen pass paints the rim of the mask.
+// Facade/interior: the silhouette ignores occluders, so the leaf is not chopped up by the handle in front of it.
+// Section: the mask is depth-tested against the real scene, so only the visible step of a layer is outlined.
+const SEL_LAYER = 1;
+const maskRT = new THREE.WebGLRenderTarget(2, 2, { depthBuffer:true });
+// polygonOffsetFactor must stay 0: a slope-scaled offset pulls faces seen edge-on far forward, and hidden parts (a lock body
+// behind the skin, wool inside the frame) then leak into the outline as dashes. A small constant offset is enough.
+const maskMat = new THREE.MeshBasicMaterial({ color:0xffffff, fog:false, side:THREE.DoubleSide, toneMapped:false, polygonOffset:true, polygonOffsetFactor:0, polygonOffsetUnits:-2 });
+const outlinePass = new ShaderPass({
+  uniforms:{ tDiffuse:{value:null}, tMask:{value:null}, uTexel:{value:new THREE.Vector2(1,1)}, uColor:{value:ACCENT}, uW:{value:2.2*DPR} },
+  vertexShader:`varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader:`uniform sampler2D tDiffuse, tMask; uniform vec2 uTexel; uniform vec3 uColor; uniform float uW; varying vec2 vUv;
+    void main(){ vec4 c = texture2D(tDiffuse, vUv);
+      float m = 0.; for (int i=0;i<4;i++){ float a = 0.7854 + 1.5708*float(i); m += texture2D(tMask, vUv + vec2(cos(a),sin(a))*uTexel*0.5).r; } m *= 0.25;
+      float near = 0., far = 0.;
+      for (int i=0;i<12;i++){ float a = 0.5236*float(i); vec2 d = vec2(cos(a),sin(a))*uTexel;
+        near = max(near, texture2D(tMask, vUv + d*uW*0.5).r); far += texture2D(tMask, vUv + d*uW).r; }
+      float rim = max(near, smoothstep(0.0, 0.34, far/12.)) * (1. - m);       // a line just outside the silhouette
+      gl_FragColor = vec4(mix(c.rgb, uColor, clamp(rim,0.,1.)), c.a); }`
+});
+outlinePass.uniforms.tMask.value = maskRT.texture;        // ShaderPass clones its uniforms and drops render-target textures
+outlinePass.enabled = false; composer.insertPass(outlinePass, composer.passes.length - 1);   // after tone mapping, before the vignette
+afterResize = (w, h) => { const pw = Math.round(w*DPR), ph = Math.round(h*DPR); maskRT.setSize(pw, ph); outlinePass.uniforms.uTexel.value.set(1/pw, 1/ph); };
+afterResize(canvas.clientWidth, canvas.clientHeight);
+const maskMats = new Map();                               // clip plane (or null) -> mask material
+function renderMask(){
+  const bg = scene.background, mask = camera.layers.mask, auto = renderer.autoClear, shAuto = renderer.shadowMap.autoUpdate;
+  scene.background = null; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false;
+  renderer.setRenderTarget(maskRT); renderer.setClearColor(0x000000, 1); renderer.clear(true, true, true);
+  if (sel.depth){ renderer.render(scene, camera); renderer.clear(true, false, false); }      // real depth of the scene, colour thrown away
+  camera.layers.set(SEL_LAYER);
+  for (const g of sel.groups){
+    if (sel.groups.length > 1) for (const o of sel.targets) o.layers[g.set.has(o) ? 'enable' : 'disable'](SEL_LAYER);
+    scene.overrideMaterial = g.mat; renderer.render(scene, camera);
+  }
+  if (sel.groups.length > 1) for (const o of sel.targets) o.layers.enable(SEL_LAYER);
+  scene.overrideMaterial = null; camera.layers.mask = mask; scene.background = bg; renderer.autoClear = auto; renderer.shadowMap.autoUpdate = shAuto;
+  renderer.setRenderTarget(null);
+}
+
+// --- zoom thumbnail: a second camera on the line from the element to the viewer, framed on the element; rendered into an
+// antialiased HDR target and copied (tone-mapped) into the canvas area under the thumbnail frame, so it is live and costs no read-back
+const zoomRT = new THREE.WebGLRenderTarget(2, 2, { type:THREE.HalfFloatType, samples:4 });
+const zoomCam = new THREE.PerspectiveCamera(26, 364/290, 0.01, 60);
+const blitScene = new THREE.Scene(), blitCam = new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+blitScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2), new THREE.MeshBasicMaterial({ map:zoomRT.texture, depthTest:false, depthWrite:false, fog:false })));
+const _c = new THREE.Vector3(), _d = new THREE.Vector3(), _pv = new THREE.Vector3(), _box = new THREE.Box3(), _sz = new THREE.Vector3();
+function renderThumb(){
+  const cr = canvas.getBoundingClientRect(), tr = thumbView.getBoundingClientRect();
+  const w = Math.round(tr.width), h = Math.round(tr.height); if (w < 8 || h < 8) return;
+  const pw = Math.round(w*DPR), ph = Math.round(h*DPR); if (zoomRT.width !== pw || zoomRT.height !== ph) zoomRT.setSize(pw, ph);
+  _c.copy(sel.cl); sel.obj.localToWorld(_c);                                   // focus point follows the leaf when it swings
+  const e = 1 - Math.pow(1 - sel.t, 3), R = sel.R * (1 + 2.4*(1 - e));          // zoom-in: starts 3.4x wider
+  zoomCam.aspect = w/h; zoomCam.updateProjectionMatrix();
+  _d.copy(camera.position).sub(_c).normalize();
+  if (!sectionOn){                                                              // a head-on view flattens the part: turn the thumbnail camera further to its side and a little up
+    const off = Math.atan2(Math.abs(_d.x), Math.abs(_d.z)), a = 0.42 * THREE.MathUtils.clamp(1 - off/0.9, 0, 1) * (_d.x*_d.z >= 0 ? 1 : -1);
+    const ca = Math.cos(a), sa = Math.sin(a), x = _d.x*ca + _d.z*sa, z = -_d.x*sa + _d.z*ca;
+    _d.set(x, _d.y + 0.1, z).normalize();
+  }
+  zoomCam.position.copy(_c).addScaledVector(_d, R / Math.tan(THREE.MathUtils.degToRad(zoomCam.fov/2)));
+  zoomCam.up.set(0,1,0); zoomCam.lookAt(_c);
+  const auto = renderer.autoClear, shAuto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
+  renderer.setRenderTarget(zoomRT); renderer.autoClear = true; renderer.render(scene, zoomCam);
+  renderer.setRenderTarget(null); renderer.autoClear = false;
+  const x = tr.left - cr.left, y = cr.height - (tr.top - cr.top) - tr.height;   // GL viewport: origin bottom-left, CSS pixels
+  renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h); renderer.setScissorTest(true);
+  renderer.render(blitScene, blitCam);
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, cr.width, cr.height);
+  renderer.autoClear = auto; renderer.shadowMap.autoUpdate = shAuto;
+}
+
+let sel = null;
+function deselect(){
+  if (!sel) return;
+  for (const o of sel.targets) o.layers.disable(SEL_LAYER);
+  sel = null; outlinePass.enabled = false; stageEl.classList.remove('sel');
+  dispatchEvent(new CustomEvent('door-select', { detail:null }));
+}
+function select(hit){
+  deselect();
+  const targets = [];
+  scene.traverse(o => { if (!o.isMesh) return; const mt = matOf(o);
+    const hitIt = hit.el ? elementOf(o) === hit.el : !elementOf(o) && baseOf(mt) === baseOf(hit.mt) && partOf(o) === hit.part;
+    if (hitIt){ o.layers.enable(SEL_LAYER); targets.push(o); } });
+  // what the thumbnail frames: a small part (plate, hinge, cylinder) as a whole, a large one (leaf, handle, a layer) around the clicked point
+  _box.setFromObject(hit.grp || hit.obj).getSize(_sz); const diag = _sz.length();
+  const small = diag < 0.45 && !sectionOn, focus = small ? _box.getCenter(new THREE.Vector3()) : hit.p.clone();
+  // a material and its variants may be cut at different heights: one mask pass per clip plane, each with the plane of its meshes
+  // only the visible parts of the selection are outlined: a lock has parts on both faces of the leaf and inside it, wool inside
+  // the frame must not draw the whole frame's silhouette (client, 23.11: check everything for such inaccuracies)
+  const depth = true;
+  const groups = new Map();
+  for (const o of targets){ const pl = (sectionOn && matOf(o).clippingPlanes || [null])[0];
+    if (!groups.has(pl)){ if (!maskMats.has(pl)){ const m = maskMat.clone(); m.clippingPlanes = pl ? [pl] : null; maskMats.set(pl, m); }
+      const m = maskMats.get(pl); m.depthTest = depth; m.needsUpdate = true; groups.set(pl, { mat:m, set:new Set() }); }
+    groups.get(pl).set.add(o); }
+  sel = { key:hit.key, obj:hit.obj, targets, depth, groups:[...groups.values()], t:0, R: small ? THREE.MathUtils.clamp(diag*0.62, 0.07, 0.2) : (sectionOn ? 0.13 : 0.17),
+          pl: hit.obj.worldToLocal(hit.p.clone()), cl: hit.obj.worldToLocal(focus) };
+  coCap.innerHTML = '<b>' + hit.d[0] + '</b>' + (hit.d[1] ? hit.d[1] : '');
+  outlinePass.enabled = true; stageEl.classList.add('sel');
+  // review page (portal/comments.js): what is selected, so a comment can be tied to the element
+  dispatchEvent(new CustomEvent('door-select', { detail:{ key:hit.key, name:hit.d[0], desc:hit.d[1] || '', p:hit.p.toArray() } }));
+}
+function layoutCallout(){
+  // dot on the clicked point (follows it), then a line with an elbow to the middle of the thumbnail's near edge
+  const cr = canvas.getBoundingClientRect(), tr = thumbView.getBoundingClientRect();
+  _pv.copy(sel.pl); sel.obj.localToWorld(_pv); _pv.project(camera);
+  const vis = _pv.z < 1 && Math.abs(_pv.x) < 1.05 && Math.abs(_pv.y) < 1.05;
+  coLine.style.display = coDot.style.display = vis ? '' : 'none'; if (!vis) return;
+  const px = (_pv.x + 1)/2*cr.width, py = (1 - _pv.y)/2*cr.height;
+  const tl = tr.left - cr.left, tt = tr.top - cr.top, ty = tt + tr.height/2;
+  let pts;
+  if (px < tl - 24){ const ex = Math.max(px + 10, tl - Math.min(190, (tl - px)*0.5)); pts = [[px,py],[ex,ty],[tl,ty]]; }   // thumbnail to the right (desktop)
+  else pts = [[px,py],[Math.min(Math.max(px, tl), tl + tr.width), py < tt ? tt : tt + tr.height]];                          // thumbnail over/under the point (phone)
+  coLine.setAttribute('points', pts.map(p => p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '));
+  coDot.setAttribute('cx', px.toFixed(1)); coDot.setAttribute('cy', py.toFixed(1));
+}
+function updateSelection(dt){
+  if (!sel) return;
+  if (!shown(sel.obj)){ deselect(); return; }
+  sel.t = Math.min(1, sel.t + dt/0.55);
+  layoutCallout(); renderMask();
+}
+// hook for the automated checks (tools/build/ui_test.mjs): not used by the page itself
+window.__door = { THREE, camera, controls, scene, materials:M, gtao, renderer, key, describe:describeAt, select:(x,y) => { const h = describeAt(x,y); if (h) select(h); return h && h.d[0]; },
+  // review page (portal/comments.js): the view a comment was written in, and its restoring
+  state: () => ({ cam:camera.position.toArray().map(v => +v.toFixed(4)), tgt:controls.target.toArray().map(v => +v.toFixed(4)), open, section:sectionOn, finish:currentFinish }),
+  setState: st => { if (!st) return; if (st.finish && st.finish !== currentFinish) applyFinish(st.finish, true);
+    if (!!st.section !== sectionOn) btnCut.click(); if (!!st.open !== open) btnOpen.click();
+    if (st.cam && st.tgt) camAnim = { t:0, p0:camera.position.clone(), p1:new THREE.Vector3(...st.cam), q0:controls.target.clone(), q1:new THREE.Vector3(...st.tgt) }; },
+  shot: (w = 1200) => { const c = renderer.domElement, k = Math.min(1, w / c.width), o = document.createElement('canvas');
+    o.width = Math.round(c.width*k); o.height = Math.round(c.height*k); o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); return o.toDataURL('image/jpeg', 0.82); },
+  // every element of the model as a click would select it: used by tools/build/audit.mjs to find products split into parts
+  audit: () => { const out = new Map();
+    for (const root of Object.values(PARTS)) root.traverse(o => { if (!o.isMesh || o.userData.cap || !shown(o) && !o.userData.cutOnly) return;   // skip what is never shown
+      const mt = matOf(o), k = MAT2KEY.get(mt), kb = MAT2KEY.get(baseOf(mt)), el = elementOf(o), f = el ? INFO[el] : INFO[k] || INFO[kb], part = partOf(o), d = f ? f(part) : null;
+      const key = el ? 'E' + el : (kb || '?') + ':' + part;
+      const e = out.get(key) || out.set(key, { key, title:d && d[0], sub:d && d[1], meshes:0, materials:new Set() }).get(key); e.meshes++; e.materials.add(k || '(no name)'); });
+    return [...out.values()].map(e => ({ ...e, materials:[...e.materials] })); } };
+window.__describe = describeAt; window.__select = window.__door.select;
+let downAt = null, hoverTimer = 0, hoverAt = null;
+canvas.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY, performance.now()]; });
+canvas.addEventListener('pointerup', e => {
+  if (!downAt || Math.hypot(e.clientX-downAt[0], e.clientY-downAt[1]) > 6 || performance.now() - downAt[2] > 700) return;   // a drag, not a click
+  const hit = describeAt(e.clientX, e.clientY);
+  if (!hit || (sel && sel.key === hit.key)) deselect(); else select(hit);
+});
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || e.buttons) return;
+  hoverAt = [e.clientX, e.clientY];
+  if (!hoverTimer) hoverTimer = setTimeout(() => { hoverTimer = 0; canvas.style.cursor = describeAt(...hoverAt) ? 'pointer' : ''; }, 120);
+});
+addEventListener('keydown', e => { if (e.key === 'Escape') deselect(); });
+
+function keepOutOfDoor(){
+  if (camAnim || openK > 0.02) return;
+  const p = camera.position;
+  if (Math.abs(p.x) > CFG.door.width/2000 + 0.11 || p.y < -0.05 || p.y > CFG.door.height/1000 + 0.08) return;
+  const [dOut, dIn] = CFG.door.depth;                      // CAD depth (mm) of the outer and of the inner face of the shut door
+  if (p.z > -(dOut + dIn)/2000){ if (p.z < 0.0355 - dOut/1000) p.z = 0.0355 - dOut/1000; }
+  else if (p.z > -0.035 - dIn/1000) p.z = -0.035 - dIn/1000;
+}
+const clock = new THREE.Clock(); let swayT = 0;
+const sph = new THREE.Spherical(), off = new THREE.Vector3();
+renderer.setAnimationLoop(() => {
+  if (window.__doorPaused) return;                       // review page: the pencil freezes the view, the GPU is left to the drawing
+  const dt = Math.min(clock.getDelta(), 0.1), now = performance.now();
+  openK += ((open ? 1 : 0) - openK) * (reduce ? 1 : Math.min(1, dt*2.6));
+  for (const L of LEAVES) L.pivot.rotation.y = openK * L.open;
+  const idle = now - lastInput;
+  if (camAnim){
+    camAnim.t = Math.min(1, camAnim.t + dt/(reduce?0.01:1.4)); const k = ease(camAnim.t);
+    camera.position.lerpVectors(camAnim.p0, camAnim.p1, k); controls.target.lerpVectors(camAnim.q0, camAnim.q1, k);
+    if (camAnim.t>=1) camAnim = null;
+  } else if (!reduce && idle > 7000 && current !== 'cut'){
+    // gentle azimuth sway around the current side
+    swayT += dt;
+    off.copy(camera.position).sub(controls.target); sph.setFromVector3(off);
+    const base = current === 'out' ? 0.35 : Math.PI + 0.35;
+    const goal = base + Math.sin(swayT*0.18)*0.55;
+    let d = goal - sph.theta; d = Math.atan2(Math.sin(d), Math.cos(d));
+    sph.theta += d * Math.min(1, dt*0.6);
+    off.setFromSpherical(sph); camera.position.copy(controls.target).add(off);
+  } else swayT = 0;
+  // AO fades out while the camera moves and fades back in once it has really stopped (no on/off pop = no flicker on zoom)
+  const camMoved = camera.position.distanceToSquared(lastCam) > 1e-10 || controls.target.distanceToSquared(lastTgt) > 1e-10;
+  lastCam.copy(camera.position); lastTgt.copy(controls.target);
+  if (camMoved || moving || camAnim) stillSince = now;
+  const aoGoal = (now - stillSince > 300 && now > settleAt) ? 1 : 0;
+  aoLevel += (aoGoal - aoLevel) * Math.min(1, dt * (aoGoal ? 3 : 10));
+  if (aoLevel < 0.02 && !aoGoal) aoLevel = 0;
+  gtao.enabled = aoLevel > 0; gtao.blendIntensity = 0.9 * aoLevel;
+  // near plane follows the zoom so close-ups stay sharp without depth flicker
+  const dist = camera.position.distanceTo(controls.target);
+  const near = THREE.MathUtils.clamp(dist*0.025, 0.006, 0.12);
+  if (Math.abs(near - camera.near) > 1e-4){ camera.near = near; camera.updateProjectionMatrix(); }
+  controls.update(); keepOutOfDoor();
+  updateSelection(dt);                                    // callout position + outline mask for this camera
+  composer.render();
+  if (sel) renderThumb();
+});
+</script>
+<link rel="stylesheet" href="../../review.css?v=f7644f68">
+<script>window.REVIEW_MODEL = {"n": "42", "name": "42 — Laguna Classic Prime 860"}; window.REVIEW_INDEX = "../../index.html";</script>
+<script src="../../config.js?v=7a7d4c28"></script>
+<script src="../../review.js?v=2efb534a" defer></script>
