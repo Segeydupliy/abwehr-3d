@@ -13,6 +13,9 @@ window.DOOR_SERIES = {
     { id:'ral8019', name:'RAL 8019', swatch:'#40383a', base:0x3a3231, frame:0x3a3231, rough:0.78, nscale:0.42 },      // grey brown
   ],
   defaultFinish: 'ral7021',
+  // client, 04.12 (№01, №02, №08, №10; №09 «як на Pulse»): «монтажні пластини об'єднати з коробом, зробити в 1 колір (колір
+  // коробу)»: the fixing ears and the threshold plates (STEP «Вухо», «Пластина_58», material steel_raw) are the frame.
+  frameMerge: ['steel_raw'],
 
   // Captions for the selected element, by material name: [title, description], or by part { leaf:[..], leaf2:[..], frame:[..] }
   // when the same material means different things there (leaf2 falls back to leaf). {color} = name of the selected colour.
@@ -39,7 +42,6 @@ window.DOOR_SERIES = {
     hinge:         ['Петлі з підшипником', 'Зовнішні, три на стулку; сріблясте кільце між половинами — опорний підшипник: захист від провисання, до 250 000 відкриттів'],
     pin:           ['Антизрізи', 'Штирі в торці полотна: не дають зняти стулку з боку петель'],
     steel_brushed: ['Поріг з нержавіючої сталі', ''],
-    steel_raw:     ['Монтажні пластини', 'Кріплення короба до стіни'],
     plugs:         ['Заглушки', 'Закривають отвори під ригелі замків'],
     regulator:     ['Регулятор притвору', 'Налаштовує щільність притискання полотна'],
   },

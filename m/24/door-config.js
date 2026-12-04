@@ -25,6 +25,7 @@ window.DOOR = {
   // characteristics card, top right. null = filled with the selected colour's name
   info: { 'Модель':'515. Stella', 'Комплектація':'City', 'Зовні':null, 'Всередині':'Сосна прованс', 'Замки':'Mottura' },
   storageKey: 'stella-city-finish',    // localStorage key that remembers the chosen colour; unique per model
+  inStock: ['quartz'],   // client, 04.12 (comments page): «Кварцит в наявності решту під замовленя»
 
   // Captions of this model's own products. The lock with its furniture is one element: body + plates.
   texts: {

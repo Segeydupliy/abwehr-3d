@@ -24,6 +24,7 @@ window.DOOR = {
   // characteristics card, top right. null = filled with the selected colour's name
   info: { 'Модель':'580. Violetta', 'Комплектація':'City', 'Зовні':null, 'Всередині':'Кашемір супермат', 'Замки':'Mottura' },
   storageKey: 'violetta-city-finish',  // localStorage key that remembers the chosen colour; unique per model
+  inStock: ['bronze'],   // client, 04.12 (comments page): «Кашемір супермат в наявності решту під замовлення» (Кашемір супермат — колір всередині: в наявності — модель у своєму кольорі)
 
   // Captions of this model's own products. The lock with its furniture is one element: body + plates.
   texts: {

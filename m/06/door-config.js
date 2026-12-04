@@ -13,7 +13,7 @@ window.DOOR = {
   door: { width:860, height:2050, bottom:-24.5, depth:[-23.8, 126], mirror:true },
   // leaf: hinge axis in metres (x from the door's centre, z towards the street; the ball centres of the Megapolis hinges
   // moved to this door, see parts.py) and the angle the leaf turns by when opened, degrees (+ = anticlockwise seen from above)
-  leaves: { leaf: { pivot:[0.4175, 0, 0.0175], open:72 } },
+  leaves: { leaf: { pivot:[0.4125, 0, 0.0175], open:72 } },   // hinges 5 mm closer to the leaf (client, 04.12, №06), axis Z 842.5
 
   // the film of the outer overlay and the architraves (product page: «Бронзовий Браш»): a flat colour with a fine grain;
   // base = its colour, set by tools/build/film_base.py to the field of the leaf on photos/6-out.png (133 106 107)
@@ -25,6 +25,7 @@ window.DOOR = {
   // characteristics card, top right. null = filled with the selected colour's name
   info: { 'Модель':'509. Ramina', 'Комплектація':'Grand', 'Зовні':null, 'Всередині':'Білий супермат', 'Замки':'Securemme' },
   storageKey: 'ramina-grand-finish',   // localStorage key that remembers the chosen colour; unique per model
+  inStock: ['bronze-brush'],   // client, 04.12 (comments page): «на бронзовий браш додати 'в наявності' решта - під замовлення»
 
   // Captions of this model's own products. A lock with its furniture is one element: body + plates.
   texts: {

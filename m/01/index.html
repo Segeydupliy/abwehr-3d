@@ -101,7 +101,7 @@ canvas#c:active{cursor:grabbing}
 </div>
 
 <script src="../../assets/06690e71de-brand.js"></script>
-<script src="../../assets/8eb349fb7a-series.js"></script>
+<script src="../../assets/ca959f0088-series.js"></script>
 <script src="door-config.js?v=75b0b6ff"></script>
 <script src="door-model.js?v=eb1a68bc"></script>
 <script src="door-caps.js?v=7bf03d09"></script>
@@ -467,7 +467,9 @@ const DOOR_INFO = CFG.info;
 // Availability note of a colour, optional: finish field `stock` ('в наявності', 'під замовлення'), or — for a model that
 // takes its colours from the series — `finishStock: { <colour id>: '…' }` in its door-config.js. Shown in muted text under
 // the colour's name in the card and in the swatch's tooltip; a colour without it is shown as before.
-const stockOf = f => f.stock ?? (CFG.finishStock || {})[f.id];
+// `inStock: [<colour id>, …]` (client, 04.12: «… в наявності, решта під замовлення»): those colours are 'в наявності', every
+// other one 'під замовлення'.
+const stockOf = f => f.stock ?? (CFG.inStock ? (CFG.inStock.includes(f.id) ? 'в наявності' : 'під замовлення') : (CFG.finishStock || {})[f.id]);
 function renderSpec(){
   const f = FINISHES.find(x=>x.id===currentFinish) || FINISHES[0], st = stockOf(f);
   document.getElementById('spec').innerHTML = Object.entries(DOOR_INFO).map(([k,v]) => '<dt>'+k+'</dt><dd>'+(v ?? f.name + (st ? '<small>'+st+'</small>' : ''))+'</dd>').join('');
@@ -669,6 +671,13 @@ function skinPlate(Y0, Y1, o, orad, h, hrad, mat){
   return roundPlate(o, orad, h, hrad, Y1-Y0, (Z, X, t) => [(Z - CZ)/1000, X/1000, -(Y1 - t)/1000], mat);
 }
 const grow = ([a,b,c,d], k) => [a-k, b+k, c-k, d+k];
+// a through hole that the STEP part does not have (client, 04.12: «отвори під анкери, через які видно мінвату»), on a face
+// Z = Zf of the CAD that looks towards +Z (out = +1) or -Z (out = -1): centre (X, Y), radius r. What is seen through it —
+// the mineral wool right behind the 1…1.5 mm of steel — is drawn on the face, 0.05 mm proud of it.
+function seenHole(Zf, out, X, Y, r, mat){
+  const z = Zf + out*0.05, t = 0.1;
+  return facePlate(out > 0 ? z : z - t, out > 0 ? z + t : z, [X-r, X+r, Y-r, Y+r], r, null, 0, mat);
+}
 // profile (u, v) swept along a length L; map(u, v, isEnd) -> [Z, X, Y] mm places it and makes the mitres
 function sweepSeal(prof, L, map){
   const sh = new THREE.Shape(prof.outer.map(([u,v]) => new THREE.Vector2(u,v)));
@@ -801,17 +810,20 @@ for (const mir of [false, true]){
   thermal.add(cadBox(16, 1974, 46.7, 49.3, ...Zr(1162.2, 1199.8), M.cork_f));                         // cork: as wide as the front profile
   thermal.add(cadBox(-30, 2010, -43.0, -40.0, ...Zr(1200.4, 1245.4), M.foil));                        // foil insulation on the back of the architrave
 }
-// anchor holes Ø20 of the rear posts (face towards the opening, X 305, 995, 1685, Y 82). Client, 03.12 («в дефендері на
-// зворотній стороні було б добре додати отвори під анкери»): open through holes, the wool of the rear post (wool_fi, Z 1141.8…
-// 1196.7, Y 51.3…112.7) shows in them. Until 03.12 they had black plastic caps: `build: { anchorCaps:true }` brings them back
-// (as shared/platform-defender-960.js).
+// anchor holes Ø20 of the rear posts (face towards the opening, X 305, 995, 1685, Y 82), black plastic caps.
+// Client, 04.12 (№01, №02): «отвори на внутрішній стороні коробу закрити заглушками; на зовнішній частині коробу зробити
+// отвори під анкери, отвори без заглушок, через них видно мінвату» (№08: «на висоті як заглушки на внутрішній стороні»).
+// The caps are back (`build: { anchorCaps:false }` leaves them out); the fixing ears on the wall side of the front profile
+// (outer face Z 1199.3…1198.4 / 0.7…1.6 from Y -40 to 43: the ear leans 0.6°; tools/cad/outline.py X 1000) get an anchor
+// hole Ø10 at the height of each cap, at Y 4: the wool of the front profile shows in it. The STEP ears have no holes.
 const BUILD = CFG.build || {};
-if (BUILD.anchorCaps) { const caps = new THREE.Group(); caps.userData.element = 'plugs'; thermal.add(caps);
+if (BUILD.anchorCaps !== false) { const caps = new THREE.Group(); caps.userData.element = 'plugs'; thermal.add(caps);
   for (const X of [305, 995, 1685]){
     caps.add(facePlate(1138.6, 1140.0, [X-12, X+12, 70, 94], 12, null, 0, M.plug));
     caps.add(facePlate(60.0, 61.4, [X-12, X+12, 70, 94], 12, null, 0, M.plug));
   }
 }
+for (const X of [305, 995, 1685]){ thermal.add(seenHole(1198.98, +1, X, 4, 5, M.wool_f)); thermal.add(seenHole(1.02, -1, X, 4, 5, M.wool_f)); }
 // lintel and threshold (same profiles lying down; plain boxes between the posts)
 thermal.add(cadBox(1992, 2011.2, -17.0, 44.7, 2, 1198, M.wool_f));
 thermal.add(cadBox(1971.8, 2013.2, 51.3, 112.7, 2, 1198, M.wool_fi));
@@ -1027,7 +1039,10 @@ const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 function onModel(gltf){
   const meshes = []; gltf.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
   for (const o of meshes){
-    const [grp, mat] = o.name.split('__');
+    let [grp, mat] = o.name.split('__');
+    // series / door-config.js `frameMerge: ['steel_raw', …]` (client, 04.12: «об'єднати з коробом, зробити в 1 колір»): the
+    // fixing ears, plates and clips of the frame are drawn, selected and captioned as the frame itself (powder_frame).
+    if (grp === 'frame' && (CFG.frameMerge || []).includes(mat)) mat = 'powder_frame';
     o.material = M[mat] || M.powder_dark;
     o.castShadow = mat !== 'glass'; o.receiveShadow = true;
     const world = o.matrixWorld.clone(); o.removeFromParent();

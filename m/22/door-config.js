@@ -26,6 +26,7 @@ window.DOOR = {
   // characteristics card, top right. null = filled with the selected colour's name
   info: { 'Модель':'516. Rain', 'Комплектація':'Megapolis MG3', 'Зовні':null, 'Всередині':'Білий супермат', 'Замки':'Securemme' },
   storageKey: 'rain-finish',         // localStorage key that remembers the chosen colour; unique per model
+  inStock: ['black_shagreen'],   // client, 04.12 (comments page): «Чорна шагрень в наявн решту під замовл»
 
   // Captions of this model's own products. A lock with its furniture is one element: body + plates.
   texts: {

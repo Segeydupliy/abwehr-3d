@@ -14,7 +14,7 @@ window.DOOR = {
   door: { width:860, height:2050, bottom:-24.5, depth:[-23.8, 126] },
   // leaf: hinge axis in metres (x from the door's centre, z towards the street; the ball centres of the Megapolis hinges
   // moved to this door, see parts.py) and the angle the leaf turns by when opened, degrees (+ = anticlockwise seen from above)
-  leaves: { leaf: { pivot:[0.4175, 0, 0.0175], open:72 } },
+  leaves: { leaf: { pivot:[0.4125, 0, 0.0175], open:72 } },   // hinges 5 mm closer to the leaf (client, 04.12, №06), axis Z 842.5
 
   // the film of the outer overlay and the architraves (product page: «Асфальт»): a smooth matt grey film;
   // base = its colour, set by tools/build/film_base.py to the leaf of photos/25-out.png (see NOTES.md)

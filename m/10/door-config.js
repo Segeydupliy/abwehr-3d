@@ -7,7 +7,7 @@ window.DOOR = {
   title: 'Nordi Glass 960 Defender 3D', // page title, name of the offline file, the model's name for screen readers
   series: 'defender',                  // shared/series-defender.js
   platform: 'defender-960',            // shared/platform-defender-960.js: fillings, seals, pins, strike plugs of the single-leaf Defender
-  build: { glass:[242.7, 342.7] },     // inner faces of the liners of the glass slot: no filling between them
+  build: { glass:[242.7, 342.7], seals:'leaf' },   // seals: both contours on the leaf (client, 04.12: ущільнювач короба «перенести на полотно»)     // inner faces of the liners of the glass slot: no filling between them
   colours: ['ral8019'],                // client, 26.11: one colour, RAL 8019
   // nominal size, mm: the camera frames the door from it; width/2 is the CAD centre line. bottom = lowest point of the frame
   // (CAD height, mm): the floor is put there. depth = CAD depth (mm) of the outer face of the leaf and of the inner face of the frame.
@@ -23,6 +23,7 @@ window.DOOR = {
 
   // Captions of this model's own products. A lock with its furniture is one element (geometry.js): body + plates.
   texts: {
+    leafSeal:      ['Два контури ущільнення на полотні', 'На сходинці торця полотна і на його внутрішньому фланці'],
     lampre:        { leaf:['Метал 1,5 мм', 'Зовнішній лист полотна, фарбування {color}'] },
     // client, 01.12: the glass unit and its black frame are two elements with their own captions (as on Nordi Glass 1200)
     glazing:       ['Дзеркальний склопакет', 'Енергоефективний, трикамерний'],

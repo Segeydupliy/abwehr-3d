@@ -23,6 +23,10 @@ window.DOOR_SERIES = {
   // on its back and on the section cut; the film covers its face and wraps its edges (viewer: RAW MDF, as on the apartment series).
   mdf: { raw: { mdf_white:-1, mdf_white_insert:-1 }, edges:'film' },
 
+  // client, 04.12 (№03: «кріплення лиштви — об'єднати з коробом»; №11 for the apartment doors: «монтажні вуха об'єднати з
+  // коробом»): clips, their holders, fixing ears and anchor plates (steel_raw; Queen: frame_fix) are drawn, selected and
+  // captioned as the frame.
+  frameMerge: ['steel_raw', 'frame_fix'],
   texts: {
     lampre:        { leaf:['Метал Lampre 1 мм', 'Зовнішня обшивка полотна. Покриття: {color}'], frame:['Лиштва, Lampre', 'Зовнішнє обрамлення коробу'] },
     powder_frame:  ['Утеплений короб 161 мм', 'Гнутий 3-ступеневий профіль з терморозривом, заповнений мінватою'],
@@ -39,7 +43,6 @@ window.DOOR_SERIES = {
     hinge:         ['Петлі кулькові', 'Захист від провисання, ресурс до 250 000 циклів'],
     pin:           ['Чотири антизрізи', 'Штирі в торці полотна: не дають витягнути його з коробу, навіть якщо зрізати петлі'],
     steel_brushed: ['Поріг з нержавіючої сталі', 'Поверх металевого'],
-    steel_raw:     ['Кріплення лиштви', 'Сталева кліпса'],
     plugs:         ['Заглушки', 'Закривають отвори під ригелі замків у коробі'],
     regulator:     ['Регулятор притвору', 'Налаштовує щільність притискання полотна'],
     damper:        ['Амортизатор', 'Плавне зачинення й магнітна фіксація; розміри за фото'],

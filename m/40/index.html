@@ -102,7 +102,7 @@ canvas#c:active{cursor:grabbing}
 
 <script src="../../assets/06690e71de-brand.js"></script>
 <script src="../../assets/162f2ecf18-series.js"></script>
-<script src="door-config.js?v=32df084d"></script>
+<script src="door-config.js?v=0295dbff"></script>
 <script src="door-model.js?v=e546588b"></script>
 <script src="door-caps.js?v=a2f40786"></script>
 <script src="../../assets/69757c1c1b-finish-tex.js"></script>
@@ -487,7 +487,9 @@ const DOOR_INFO = CFG.info;
 // Availability note of a colour, optional: finish field `stock` ('в наявності', 'під замовлення'), or — for a model that
 // takes its colours from the series — `finishStock: { <colour id>: '…' }` in its door-config.js. Shown in muted text under
 // the colour's name in the card and in the swatch's tooltip; a colour without it is shown as before.
-const stockOf = f => f.stock ?? (CFG.finishStock || {})[f.id];
+// `inStock: [<colour id>, …]` (client, 04.12: «… в наявності, решта під замовлення»): those colours are 'в наявності', every
+// other one 'під замовлення'.
+const stockOf = f => f.stock ?? (CFG.inStock ? (CFG.inStock.includes(f.id) ? 'в наявності' : 'під замовлення') : (CFG.finishStock || {})[f.id]);
 function renderSpec(){
   const f = FINISHES.find(x=>x.id===currentFinish) || FINISHES[0], st = stockOf(f);
   document.getElementById('spec').innerHTML = Object.entries(DOOR_INFO).map(([k,v]) => '<dt>'+k+'</dt><dd>'+(v ?? f.name + (st ? '<small>'+st+'</small>' : ''))+'</dd>').join('');
@@ -689,6 +691,13 @@ function skinPlate(Y0, Y1, o, orad, h, hrad, mat){
   return roundPlate(o, orad, h, hrad, Y1-Y0, (Z, X, t) => [(Z - CZ)/1000, X/1000, -(Y1 - t)/1000], mat);
 }
 const grow = ([a,b,c,d], k) => [a-k, b+k, c-k, d+k];
+// a through hole that the STEP part does not have (client, 04.12: «отвори під анкери, через які видно мінвату»), on a face
+// Z = Zf of the CAD that looks towards +Z (out = +1) or -Z (out = -1): centre (X, Y), radius r. What is seen through it —
+// the mineral wool right behind the 1…1.5 mm of steel — is drawn on the face, 0.05 mm proud of it.
+function seenHole(Zf, out, X, Y, r, mat){
+  const z = Zf + out*0.05, t = 0.1;
+  return facePlate(out > 0 ? z : z - t, out > 0 ? z + t : z, [X-r, X+r, Y-r, Y+r], r, null, 0, mat);
+}
 // profile (u, v) swept along a length L; map(u, v, isEnd) -> [Z, X, Y] mm places it and makes the mitres
 function sweepSeal(prof, L, map){
   const sh = new THREE.Shape(prof.outer.map(([u,v]) => new THREE.Vector2(u,v)));
@@ -925,16 +934,31 @@ const leafSeal = new THREE.Group(); leafInner.add(leafSeal);
 // step sits as far below the leaf top as the step is in from the lock edge. Profile (d, Y) from LEAF_SEAL, d scaled to the step width.
 {
   const LXB = 14, TOP = 2007;
+  // `build.magnet: Z` (client, 04.12, №40: «магніт під ущільнювачем, який на лампре»; Frame №32: «магніт частково замінює
+  // ущільнювач»): the top run of the Lampre contour has a gap Z-22.5…Z+22.5 with square ends, the magnet fills it (below).
+  const MG = BUILD.magnet != null ? [BUILD.magnet - 22.5, BUILD.magnet + 22.5] : null;
   for (const [LZ0, dY, sc] of [[947, 0, 1], [927, 10.5, 1], [909, 66.5, 0.8]]){
     const ZH = 960 - LZ0, XT = TOP - (947 - LZ0), W = LZ0 - ZH;
+    const top = MG && LZ0 === 947
+      ? [sweepSeal(LEAF_SEAL, MG[0]-ZH, (u,v,e) => [e ? MG[0] : ZH + u*sc, XT - u*sc, v + dY]),
+         sweepSeal(LEAF_SEAL, LZ0-MG[1], (u,v,e) => [e ? LZ0 - u*sc : MG[1], XT - u*sc, v + dY])]
+      : [sweepSeal(LEAF_SEAL, W,      (u,v,e) => [e ? LZ0 - u*sc : ZH + u*sc, XT - u*sc, v + dY])];   // top
     for (const g of [
       sweepSeal(LEAF_SEAL, XT-LXB, (u,v,e) => [LZ0 - u*sc, e ? XT - u*sc : LXB, v + dY]),          // lock edge
       sweepSeal(LEAF_SEAL, XT-LXB, (u,v,e) => [ZH + u*sc,  e ? XT - u*sc : LXB, v + dY]),          // hinge edge
-      sweepSeal(LEAF_SEAL, W,      (u,v,e) => [e ? LZ0 - u*sc : ZH + u*sc, XT - u*sc, v + dY]),   // top
+      ...top,
     ]){ const m = new THREE.Mesh(g, M.leafSeal); m.receiveShadow = true; m.castShadow = true; leafSeal.add(m); }
   }
 }
 sealGroup.visible = false;   // no seals on the frame (client): all three contours are on the leaf
+// ---------- magnet (`build.magnet: Z`, client 04.12, №40; as on Bionica Combo №03 / №05, photos of the real door) ----------
+// A black magnet strip in the gap of the Lampre contour on the top of the leaf: X 1992.2…2004.7 (the width of the seal),
+// Y -6…+0.6 (under the crown of the seal), 45 mm long, centre Z = build.magnet. NO DRAWING: size assumed.
+if (BUILD.magnet != null){
+  const MZ = BUILD.magnet; M.magnet = M.plug.clone();
+  const g = new THREE.Group(); g.userData.element = 'magnet'; leafInner.add(g);
+  g.add(cadBox(1992.4, 2004.5, -6.0, 0.6, MZ-22.5, MZ+22.5, M.magnet));
+}
 
 // ---------- leaf filling ("Зима" kit) and insulated trims, from ABWEHR Termix section ----------
 // From the outside in: polystyrene 20 mm in the Lampre trays (the model's geometry.js: the trays are its overlay), foil
@@ -1053,6 +1077,13 @@ leafFill.add(co(cadBox(-8.1, 2006.1, -27.9, -9.0, 583.4, 945.1, M.xps)));
 for (const [Z0, Z1] of [[424.0, 455.8], [504.0, 535.9]])
   for (const [X0, X1] of [[844.2, 944.2], [959.2, 1059.2], [1221.2, 1321.2], [1336.2, 1436.2]])
     leafFill.add(co(cadBox(X0, X1, -28.6, -11.0, Z0, Z1, M.xps_rail)));
+
+// ---------- end caps of the rails ----------
+// Client, 04.12 (№31 «додати заглушки на решітку», №40 «в решітках додати заглушки зверху»): the rails are tubes open at
+// their top end (X 2004.5; tools/cad/outline.py Z 440: outer part Y -29.8…-28.8, web Y -10.8…-9.8). Each gets a black
+// plastic cap 2 mm thick over its whole section. NO DRAWING: the cap is a plain plate, its shape assumed.
+{ const g = new THREE.Group(); g.userData.element = 'rail_caps'; leafInner.add(g);
+  for (const [Z0, Z1] of [[419.9, 459.7], [500.0, 539.8]]) g.add(cadBox(2004.5, 2006.5, -29.8, -9.8, Z0, Z1, M.plug)); }
 // ============================================== TEMPLATE: stepped section engine (heights in series.js / door-config.js) ==============================================
 // ---------- stepped section (client: like the manufacturer's layer chart) ----------
 // Every layer is cut at its own height, rising from the outside in: Lampre sheet, polystyrene, steel, foil, mineral wool,
@@ -1160,7 +1191,10 @@ const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 function onModel(gltf){
   const meshes = []; gltf.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
   for (const o of meshes){
-    const [grp, mat] = o.name.split('__');
+    let [grp, mat] = o.name.split('__');
+    // series / door-config.js `frameMerge: ['steel_raw', …]` (client, 04.12: «об'єднати з коробом, зробити в 1 колір»): the
+    // fixing ears, plates and clips of the frame are drawn, selected and captioned as the frame itself (powder_frame).
+    if (grp === 'frame' && (CFG.frameMerge || []).includes(mat)) mat = 'powder_frame';
     o.material = M[mat] || M.powder_dark;
     o.castShadow = mat !== 'glass'; o.receiveShadow = true;
     const world = o.matrixWorld.clone(); o.removeFromParent();

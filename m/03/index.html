@@ -101,10 +101,10 @@ canvas#c:active{cursor:grabbing}
 </div>
 
 <script src="../../assets/06690e71de-brand.js"></script>
-<script src="../../assets/680d172a1d-series.js"></script>
-<script src="door-config.js?v=9f2f1ceb"></script>
-<script src="door-model.js?v=a73c72be"></script>
-<script src="door-caps.js?v=4e56be59"></script>
+<script src="../../assets/60d432a5ec-series.js"></script>
+<script src="door-config.js?v=1640d88a"></script>
+<script src="door-model.js?v=d2668779"></script>
+<script src="door-caps.js?v=77de61df"></script>
 <script src="../../assets/69757c1c1b-finish-tex.js"></script>
 <script src="../../assets/40acdb2981-material-tex.js"></script>
 <script type="importmap">
@@ -476,7 +476,9 @@ const DOOR_INFO = CFG.info;
 // Availability note of a colour, optional: finish field `stock` ('в наявності', 'під замовлення'), or — for a model that
 // takes its colours from the series — `finishStock: { <colour id>: '…' }` in its door-config.js. Shown in muted text under
 // the colour's name in the card and in the swatch's tooltip; a colour without it is shown as before.
-const stockOf = f => f.stock ?? (CFG.finishStock || {})[f.id];
+// `inStock: [<colour id>, …]` (client, 04.12: «… в наявності, решта під замовлення»): those colours are 'в наявності', every
+// other one 'під замовлення'.
+const stockOf = f => f.stock ?? (CFG.inStock ? (CFG.inStock.includes(f.id) ? 'в наявності' : 'під замовлення') : (CFG.finishStock || {})[f.id]);
 function renderSpec(){
   const f = FINISHES.find(x=>x.id===currentFinish) || FINISHES[0], st = stockOf(f);
   document.getElementById('spec').innerHTML = Object.entries(DOOR_INFO).map(([k,v]) => '<dt>'+k+'</dt><dd>'+(v ?? f.name + (st ? '<small>'+st+'</small>' : ''))+'</dd>').join('');
@@ -678,6 +680,13 @@ function skinPlate(Y0, Y1, o, orad, h, hrad, mat){
   return roundPlate(o, orad, h, hrad, Y1-Y0, (Z, X, t) => [(Z - CZ)/1000, X/1000, -(Y1 - t)/1000], mat);
 }
 const grow = ([a,b,c,d], k) => [a-k, b+k, c-k, d+k];
+// a through hole that the STEP part does not have (client, 04.12: «отвори під анкери, через які видно мінвату»), on a face
+// Z = Zf of the CAD that looks towards +Z (out = +1) or -Z (out = -1): centre (X, Y), radius r. What is seen through it —
+// the mineral wool right behind the 1…1.5 mm of steel — is drawn on the face, 0.05 mm proud of it.
+function seenHole(Zf, out, X, Y, r, mat){
+  const z = Zf + out*0.05, t = 0.1;
+  return facePlate(out > 0 ? z : z - t, out > 0 ? z + t : z, [X-r, X+r, Y-r, Y+r], r, null, 0, mat);
+}
 // profile (u, v) swept along a length L; map(u, v, isEnd) -> [Z, X, Y] mm places it and makes the mitres
 function sweepSeal(prof, L, map){
   const sh = new THREE.Shape(prof.outer.map(([u,v]) => new THREE.Vector2(u,v)));
@@ -855,10 +864,9 @@ for (const [a, b] of WALL_OPEN ? [[-23.0, -22.1]] : [[-23.0, -22.1], [2021.5, 20
 // The upper pair (X 1667…1687) lies in the band of the section steps: the caps are a variant of the plug material with
 // their own step above the rear profile's (section.steps.plug_cap), so the cut never runs through a hole or a cap (rule 19а).
 M.plug_cap = variant(M.plug);
-// Client, 03.12 (№31 «вирізи через які видно мінвату на коробі», «на моделях 03, 05 теж саме з вирізами»; for the
-// apartment doors «це вирізи під анкера, вони наскрізні»): the holes are through holes for the anchors, so no caps:
-// the wool of the rear profile shows in them. `build.anchorCaps: true` brings the caps back.
-if (BUILD.anchorCaps) { const caps = new THREE.Group(); caps.userData.element = 'plugs'; thermal.add(caps);
+// Client, 04.12 (№03, №05: «отвори на внутрішній стороні — додати заглушки; на зовнішній — залишити як є»): the caps are
+// back (03.12 they had been taken off); the wall side stays open (wallSide). `build.anchorCaps: false` leaves them out.
+if (BUILD.anchorCaps !== false) { const caps = new THREE.Group(); caps.userData.element = 'plugs'; thermal.add(caps);
   for (const X of [321.2, 773.2, 1225.2, 1677.2]){
     caps.add(facePlate(79.0, 80.4, [X-12, X+12, 105.2, 129.2], 12, null, 0, M.plug_cap));
     caps.add(facePlate(960-80.4, 960-79.0, [X-12, X+12, 105.2, 129.2], 12, null, 0, M.plug_cap));
@@ -917,7 +925,7 @@ const FLD = Object.assign({ rib:[344.8, 378.7], foil:378.6, tray:362.0, cork:363
 for (const mir of [false, true]){
   const Zr = (a,b) => mir ? [960-b, 960-a] : [a,b];
   if (BUILD.trays !== false) leafFill.add(co(cadBox(-8.5, 2007, -27.8, -9.3, ...Zr(34.5, FLD.tray), M.xps)));       // Lampre tray (hidden inside the steel: section only)
-  leafFill.add(co(cadBox(...FX, -6.8, -5.2, ...Zr(70.5, FLD.foil), M.foil)));
+  leafFill.add(co(cadBox(...FX, -6.8, -5.2, ...Zr(52.5, FLD.foil), M.foil)));                                  // client, 04.12 (№03): «фольгоізол до кінця мінвати по ширині» (from Z 70.5)
   leafFill.add(cadBox(...FX, -5.0, 4.3, ...Zr(52.3, 70.3), M.wool));                                             // inside the step of the stile
   if (!mir && LOCK_POCKET){                                                                                        // see «lock pocket» above
     const [a, b] = LOCK_POCKET;
@@ -927,7 +935,10 @@ for (const mir of [false, true]){
   } else leafFill.add(cadBox(...FX, -5.0, 63.8, ...Zr(70.3, 97.2), M.wool));                                     // under the flange of the stile (Y 64)
   leafFill.add(cadBox(...FX, -5.0, 64.9, ...Zr(97.2, FLD.rib[0]), M.wool));
   leafFill.add(cadBox(...FX, -5.0, 62.3, ...Zr(...FLD.rib), M.wool));                                          // under the flange of the rib (Y 62.5)
-  leafFill.add(cadBox(46, 1953.5, 65.2, 67.8, ...Zr(94, FLD.cork), M.cork));                                        // cork under the overlay (X 43.7…1955.7, Z 83.5…363.5)
+  // cork under the overlay. Client, 04.12 (№03): «пробкове дерево до кінця МДФ по ширині; в МДФ немає вирізу чи пазу для
+  // пробки»: the 3 mm rim of the overlay's back is cut off in parts.py (CUT), the cork fills the whole back of the overlay
+  // (X 43.7…1955.7, Z 83.5…) between the steel (Y 65) and the overlay (Y 68). Until 04.12: Z 94…, X 46…1953.5, in the pocket.
+  leafFill.add(cadBox(43.9, 1955.5, 65.2, 67.8, ...Zr(83.7, FLD.cork), M.cork));
 }
 // above and below the glass, between the ribs (short ribs at X 164…199 and 1799…1834)
 for (const [a,b] of FLD.ends){
@@ -942,12 +953,20 @@ for (const [a,b] of FLD.ends){
 const LEAF_SEAL = { outer:[[2.5,-4.2],[14,1.4],[14,-1.2],[9.5,-3.4],[15,-3.4],[15,-6],[3.4,-6],[2.5,-5]] };
 { const g0 = new THREE.Group(); leafInner.add(g0);
   const LXB = 14, TOP = 2007.2;
+  // Client, 04.12 (№03, №05, photos: «магніт не там, повинен бути під ущільнювачем, який на лампре»): the magnet takes the
+  // place of the first contour (the one on the Lampre ledge) on the top, over its length: the top run of that contour has a
+  // gap Z MZ-22.5…MZ+22.5 (build.magnet), square ends.
+  const MG = BUILD.magnet != null ? [BUILD.magnet - 22.5, BUILD.magnet + 22.5] : null;
   for (const [L0, dY, sc] of [[34, 0, 1], [52.5, 11.5, 1], [70.5, 71, 0.8]]){
     const ZH = 960 - L0, XT = TOP - (L0 - 34), W = ZH - L0;
+    const top = MG && L0 === 34
+      ? [sweepSeal(LEAF_SEAL, MG[0]-L0, (u,v,e) => [e ? MG[0] : L0 + u*sc, XT - u*sc, v + dY]),
+         sweepSeal(LEAF_SEAL, ZH-MG[1], (u,v,e) => [e ? ZH - u*sc : MG[1], XT - u*sc, v + dY])]
+      : [sweepSeal(LEAF_SEAL, W,      (u,v,e) => [e ? ZH - u*sc : L0 + u*sc, XT - u*sc, v + dY])];   // top
     for (const g of [
       sweepSeal(LEAF_SEAL, XT-LXB, (u,v,e) => [L0 + u*sc, e ? XT - u*sc : LXB, v + dY]),          // lock edge
       sweepSeal(LEAF_SEAL, XT-LXB, (u,v,e) => [ZH - u*sc, e ? XT - u*sc : LXB, v + dY]),          // hinge edge
-      sweepSeal(LEAF_SEAL, W,      (u,v,e) => [e ? ZH - u*sc : L0 + u*sc, XT - u*sc, v + dY]),   // top
+      ...top,
     ]){ const m = new THREE.Mesh(g, M.leafSeal); m.receiveShadow = m.castShadow = true; g0.add(m); }
   }
 }
@@ -1005,18 +1024,16 @@ if (BUILD.damper === 'button'){
 // the client's photo (src/damper/top-1.png, about 75 mm from the lock edge of the leaf); the counter-plate and the exact
 // place are assumed. Above every section step: the section does not cut it.
 if (BUILD.magnet != null){
-  // Client, 03.12: «на моделях з магнітом трохи не там розмістили» (the light counter-plate on top of the leaf, arrow towards
-  // the street), «так само як і амортизатор, але через один контур», «і на коробі магніт не треба, хоча він краще зроблений,
-  // більше відповідає». So: one part only, ON THE LEAF, made as the plate that was on the frame (black plastic 45 x 18 x 2 mm,
-  // two brass countersunk screws). It lies on the top face of the upper rail (X 1970.2), like the damper stands on the
-  // rail, but one seal contour further towards the street: against the second step (step face Y 5.4, seal 2 on it),
-  // Y 7…25, centre Z = build.magnet. Above every section step: the section does not cut it.
-  const MZ = BUILD.magnet, MY = 16;
+  // Client, 04.12 (№03, №05, №31 by the same platform; photos of the real door: a black magnet on top of the leaf, under the
+  // lintel): «магніт не там. Повинен бути під ущільнювачем, який на лампре» (Frame №32: «магніт частково замінює
+  // ущільнювач»). So: a black magnet strip in the line of the first seal contour, on the Lampre ledge Y -6 at the top of
+  // the leaf, in the gap of that seal (see «seals»): X 1992.2…2004.7 (the width of the seal), Y -6…+0.6 (just under the crown
+  // of the seal, 1.4: the seal is pressed, the magnet touches the face of the frame Y 0 only when closed), 45 mm long,
+  // centre Z = build.magnet. NO DRAWING: size assumed (45 mm as before), place from the client's words and photos.
+  const MZ = BUILD.magnet;
   M.magnet = M.plug.clone();
   const lg = new THREE.Group(); lg.userData.element = 'magnet'; leafInner.add(lg);
-  lg.add(cadBox(1970.2, 1972.2, MY-9, MY+9, MZ-22.5, MZ+22.5, M.magnet));
-  for (const dz of [-14, 14]){ const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.0026, 0.0026, 0.0004, 28), M.hw_brass);
-    sc.position.set((MZ+dz-CZ)/1000, 1.9724, -MY/1000); lg.add(sc); }
+  lg.add(cadBox(1992.4, 2004.5, -6.0, 0.6, MZ-22.5, MZ+22.5, M.magnet));
 }
 // ============================================== MODEL GEOMETRY: Queen, Bionica Combo (what the STEP files do not contain) ==============================================
 // Fillings, thermal breaks, seals and strike plugs are those of the platform: shared/platform-bionica-960.js (it declares
@@ -1189,7 +1206,10 @@ const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 function onModel(gltf){
   const meshes = []; gltf.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
   for (const o of meshes){
-    const [grp, mat] = o.name.split('__');
+    let [grp, mat] = o.name.split('__');
+    // series / door-config.js `frameMerge: ['steel_raw', …]` (client, 04.12: «об'єднати з коробом, зробити в 1 колір»): the
+    // fixing ears, plates and clips of the frame are drawn, selected and captioned as the frame itself (powder_frame).
+    if (grp === 'frame' && (CFG.frameMerge || []).includes(mat)) mat = 'powder_frame';
     o.material = M[mat] || M.powder_dark;
     o.castShadow = mat !== 'glass'; o.receiveShadow = true;
     const world = o.matrixWorld.clone(); o.removeFromParent();

@@ -26,6 +26,7 @@ window.DOOR = {
   // characteristics card, top right. null = filled with the selected colour's name
   info: { 'Модель':'546. Harmonia', 'Комплектація':'Megapolis Kale', 'Зовні':null, 'Всередині':'Олово супермат', 'Замки':'Kale' },
   storageKey: 'harmonia-finish',       // localStorage key that remembers the chosen colour; unique per model
+  inStock: ['black_shagreen'],   // client, 04.12 (comments page): «Чорна шагрень в наявності - решта під замовлення»
 
   // Captions of this model's own products. A lock with its furniture is one element: body + plates.
   texts: {

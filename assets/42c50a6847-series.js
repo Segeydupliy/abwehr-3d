@@ -27,6 +27,9 @@ window.DOOR_SERIES = {
   // Captions for the selected element, by material name: [title, description] or { leaf:[..], frame:[..] } when the
   // same material means different things on the leaf and on the frame. {color} = name of the selected colour.
   // The outer overlay and the architraves are the material `lampre` of the viewer (the one that takes the model's film).
+  // client, 04.12 (№11: «монтажні вуха об'єднати з коробом, на всіх моделях квартирних дверей треба так зробити»): the
+  // fixing ears (STEP «Вухо» / «Ухо», material steel_raw) are drawn, selected and captioned as the frame.
+  frameMerge: ['steel_raw'],
   texts: {
     lampre:        { leaf:['Зовнішня накладка МДФ 16 мм', 'Вологостійка, у плівці: {color}'], frame:['Лиштва МДФ 90 мм', 'Три планки — дві стійки й верхня; у плівці накладки, в рівень із нею; прихований монтаж на кліпсах'] },
     mdf_white:     ['Внутрішня накладка МДФ 16 мм', 'Вологостійка, у плівці'],
@@ -43,7 +46,6 @@ window.DOOR_SERIES = {
     viewer:        ['Вічко', 'У центрі полотна'],
     inlay:         ['Декоративна вставка', 'Чорне скло, врізане в накладку'],
     steel_brushed: ['Поріг з нержавіючої сталі', ''],
-    steel_raw:     ['Монтажні вуха', 'Кріплення коробу в отворі'],
     plugs:         ['Заглушки', 'Закривають отвори коробу: під ригелі замків і монтажні'],
     regulator:     ['Регулятор притвору', 'Ексцентрик: налаштовує щільність притискання полотна'],
   },

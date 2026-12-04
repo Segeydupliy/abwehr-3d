@@ -25,6 +25,7 @@ window.DOOR = {
   // characteristics card, top right. null = filled with the selected colour's name
   info: { 'Модель':'569. Enigma', 'Комплектація':'Megapolis MG3', 'Зовні':null, 'Всередині':'Білий супермат', 'Замки':'Securemme' },
   storageKey: 'enigma-finish',         // localStorage key that remembers the chosen colour; unique per model
+  inStock: ['vinorit_anthracite'],   // client, 04.12 (comments page): «Vinorit Антрацит в наявності решту під замовл»
 
   // Captions of this model's own products. A lock with its furniture is one element: body + plates.
   texts: {

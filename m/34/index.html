@@ -101,10 +101,10 @@ canvas#c:active{cursor:grabbing}
 </div>
 
 <script src="../../assets/06690e71de-brand.js"></script>
-<script src="../../assets/db7a3de2f6-series.js"></script>
+<script src="../../assets/5b3f102ba0-series.js"></script>
 <script src="door-config.js?v=71869a2e"></script>
-<script src="door-model.js?v=ea039073"></script>
-<script src="door-caps.js?v=2bcacb33"></script>
+<script src="door-model.js?v=d0c1f2b0"></script>
+<script src="door-caps.js?v=91c14cf9"></script>
 <script src="../../assets/4fd5759e03-finish-tex.js"></script>
 <script src="../../assets/40acdb2981-material-tex.js"></script>
 <script type="importmap">
@@ -467,7 +467,9 @@ const DOOR_INFO = CFG.info;
 // Availability note of a colour, optional: finish field `stock` ('в наявності', 'під замовлення'), or — for a model that
 // takes its colours from the series — `finishStock: { <colour id>: '…' }` in its door-config.js. Shown in muted text under
 // the colour's name in the card and in the swatch's tooltip; a colour without it is shown as before.
-const stockOf = f => f.stock ?? (CFG.finishStock || {})[f.id];
+// `inStock: [<colour id>, …]` (client, 04.12: «… в наявності, решта під замовлення»): those colours are 'в наявності', every
+// other one 'під замовлення'.
+const stockOf = f => f.stock ?? (CFG.inStock ? (CFG.inStock.includes(f.id) ? 'в наявності' : 'під замовлення') : (CFG.finishStock || {})[f.id]);
 function renderSpec(){
   const f = FINISHES.find(x=>x.id===currentFinish) || FINISHES[0], st = stockOf(f);
   document.getElementById('spec').innerHTML = Object.entries(DOOR_INFO).map(([k,v]) => '<dt>'+k+'</dt><dd>'+(v ?? f.name + (st ? '<small>'+st+'</small>' : ''))+'</dd>').join('');
@@ -669,6 +671,13 @@ function skinPlate(Y0, Y1, o, orad, h, hrad, mat){
   return roundPlate(o, orad, h, hrad, Y1-Y0, (Z, X, t) => [(Z - CZ)/1000, X/1000, -(Y1 - t)/1000], mat);
 }
 const grow = ([a,b,c,d], k) => [a-k, b+k, c-k, d+k];
+// a through hole that the STEP part does not have (client, 04.12: «отвори під анкери, через які видно мінвату»), on a face
+// Z = Zf of the CAD that looks towards +Z (out = +1) or -Z (out = -1): centre (X, Y), radius r. What is seen through it —
+// the mineral wool right behind the 1…1.5 mm of steel — is drawn on the face, 0.05 mm proud of it.
+function seenHole(Zf, out, X, Y, r, mat){
+  const z = Zf + out*0.05, t = 0.1;
+  return facePlate(out > 0 ? z : z - t, out > 0 ? z + t : z, [X-r, X+r, Y-r, Y+r], r, null, 0, mat);
+}
 // profile (u, v) swept along a length L; map(u, v, isEnd) -> [Z, X, Y] mm places it and makes the mitres
 function sweepSeal(prof, L, map){
   const sh = new THREE.Shape(prof.outer.map(([u,v]) => new THREE.Vector2(u,v)));
@@ -800,7 +809,9 @@ const SOCKETS = [[292, 314], [756.7, 778.7], [1221.3, 1243.3], [1686, 1708]];
 // its latch with the screw slot of the regulator beside it (X 1022.3…1029.3, Y 41.7…52.7), night latch, bolts of Kale 257.
 // Each hole gets a pocket in the wool lined with a black plastic cup and a flange on the face; the latch hole gets the
 // closing-pressure regulator instead (card: «регулятор притвору (ексцентрик)»; shape assumed, as on the other series).
-const STRIKES = BUILD.strikes || [ { r:[899.8, 976.8, 14.2, 37.7], rad:11.75 }, { r:[1012.5, 1039, 12, 39.5], rad:2.5, latch:true, screw:[1025.8, 47.2] },
+// Client, 04.12 (№32 → every Frame model: «регулятор притвору прибрати, на довгих ручках їх нема»): the latch hole of the
+// lever-handle STEP gets a plain plug like the bolt holes, no regulator (as №31 / №40).
+const STRIKES = BUILD.strikes || [ { r:[899.8, 976.8, 14.2, 37.7], rad:11.75 }, { r:[1012.5, 1039, 12, 39.5], rad:2.5 },
                                    { r:[1154.9, 1180.1, 14.9, 40.1], rad:1.5 }, { r:[1327.5, 1404.5, 14.2, 37.7], rad:11.75 } ];
 { const W0 = 866.8, W1 = 906.4, YT = 56.8, POCKET_Z = 884, PM = 2, FACE_Z = 865;
   const FRM = [[W0,FY[0]],[W1,FY[0]],[W1,YT],[W0,YT]];
@@ -874,14 +885,27 @@ if (BUILD.transom){
 // all. Client, 27.11: the profile is closed on the wall side («профіль зашитий»). A sheet of the frame's steel closes it
 // all round the unit, one per profile (the cork break stays a break): between the lips, 0.4 mm inside the outer plane.
 // Shape assumed, as on the other series.
-for (const [y, mat] of [[[1.6, 58.4], M.powder_frame], [[64.6, 131.4], M.frame_back_in]]){
-  thermal.add(cadBox(-24.8, TOP-0.2, ...y, ZL+0.4, ZL+1.2, mat)); thermal.add(cadBox(-24.8, TOP-0.2, ...y, ZR-1.2, ZR-0.4, mat));       // left, right
+// Client, 04.12 (№32 → every Frame model: «додати вирізи, де видно мінвату, без круглих отворів, тільки прямокутні, як на
+// вуличних дверях типу Комбо чи Термікс»): the sheets of the two outer posts have rectangular cut-outs 50 mm high between
+// the lips of each profile (front Y 10…50, rear Y 73…123) at the heights of the anchors, X 305, 995 and 1685; the wool of
+// the post shows in them. The inner angles of the STEP that lie there are cut the same (shared/platform-frame.py).
+const WALL_WIN = [305, 995, 1685];
+function sideSheet(y, Z0, Z1, mat, win){
+  let x = -24.8;
+  for (const c of WALL_WIN){
+    thermal.add(cadBox(x, c-25, ...y, Z0, Z1, mat));
+    thermal.add(cadBox(c-25, c+25, y[0], win[0], Z0, Z1, mat)); thermal.add(cadBox(c-25, c+25, win[1], y[1], Z0, Z1, mat)); x = c+25;
+  }
+  thermal.add(cadBox(x, TOP-0.2, ...y, Z0, Z1, mat));
+}
+for (const [y, mat, win] of [[[1.6, 58.4], M.powder_frame, [10, 50]], [[64.6, 131.4], M.frame_back_in, [73, 123]]]){
+  sideSheet(y, ZL+0.4, ZL+1.2, mat, win); sideSheet(y, ZR-1.2, ZR-0.4, mat, win);                                                    // left, right
   thermal.add(cadBox(-24.6, -23.8, ...y, ZL+1.2, ZR-1.2, mat)); thermal.add(cadBox(TOP-1.2, TOP-0.4, ...y, ZL+1.2, ZR-1.2, mat));       // bottom, top
 }
 // …and a second sheet right behind the lips, over the whole depth of each profile: the first inspect walk (27.11) still
 // found a hair of wool beside a lip of the hinge post, seen from the room at a flat angle.
-for (const [y, mat] of [[[0.4, 59.6], M.powder_frame], [[63.4, 132.6], M.frame_back_in]]){
-  thermal.add(cadBox(-23.4, TOP-1.6, ...y, ZL+1.6, ZL+2.4, mat)); thermal.add(cadBox(-23.4, TOP-1.6, ...y, ZR-2.4, ZR-1.6, mat));
+for (const [y, mat, win] of [[[0.4, 59.6], M.powder_frame, [10, 50]], [[63.4, 132.6], M.frame_back_in, [73, 123]]]){
+  sideSheet(y, ZL+1.6, ZL+2.4, mat, win); sideSheet(y, ZR-2.4, ZR-1.6, mat, win);
   thermal.add(cadBox(-23.4, -22.6, ...y, ZL+2.4, ZR-2.4, mat)); thermal.add(cadBox(TOP-2.4, TOP-1.6, ...y, ZL+2.4, ZR-2.4, mat));
 }
 
@@ -918,7 +942,7 @@ for (const mir of [false, true]){
   else { leafFill.add(cadBox(FX[0], 796.5, -5.0, 55.3, 822.8, 853.7, M.wool)); leafFill.add(cadBox(796.5, 1496, -5.0, 55.3, 822.8, 851.3, M.wool)); leafFill.add(cadBox(1496, FX[1], -5.0, 55.3, 822.8, 853.7, M.wool)); }
   leafFill.add(cadBox(...FX, -5.0, 56.3, ...Zr(87.2, 330.8), M.wool));
   leafFill.add(cadBox(...FX, -5.0, 53.3, ...Zr(330.8, 363.7), M.wool));                          // under the flange of the rib beside the glass
-  leafFill.add(cadBox(36, 1964, 56.6, 59.4, ...Zr(80, 362.5), M.cork));                          // cork in the pocket of the overlay
+  leafFill.add(cadBox(25.2, 1974.8, 56.6, 59.4, ...Zr(69.2, 362.5), M.cork));                    // client, 04.12 (№32): «на МДФ нема пазу для пробкового дерева» — the rim of the overlay is cut off (platform-frame.py), the cork covers its whole back (X 25…1975, Z 69…); until 04.12 only the pocket Z 80…, X 36…1964
 }
 // above and below the glass, between the ribs: up to the horizontal ribs «Уголок» that stay there (webs X 257…258 and 1746…1747)
 for (const [a,b] of [[FX[0], 256.8], [1747.1, FX[1]]]){
@@ -943,15 +967,30 @@ for (const [a,b] of [[FX[0], 256.8], [1747.1, FX[1]]]){
 const LEAF_SEAL = { outer:[[2.5,-4.2],[14,1.4],[14,-1.2],[9.5,-3.4],[15,-3.4],[15,-6],[3.4,-6],[2.5,-5]] };
 { const g0 = new THREE.Group(); LF.add(g0); const sc = 0.6;
   // [Z of the step's outer edge on the hinge side, the same on the lock side, X of its top edge, X the run starts at, Y of the step, height factor]
+  // Client, 04.12 (№32 → every Frame model, screenshot «магніт» on the top of the outer contour near the lock edge: «під
+  // верхній ущільнювач додати магніт (магніт частково замінює ущільнювач)»): the top run of the outer contour has a gap
+  // MZ-22.5…MZ+22.5 with square ends; the magnet fills it (below). MZ = build.magnet, default 799: 76 mm from the start of
+  // the contour at the lock edge, as on Bionica Combo.
+  const MZ = BUILD.magnet ?? 799, MG = [MZ - 22.5, MZ + 22.5];
   for (const [L0, ZH, XT, XB, Y0, k] of [[35, 875, 2009, -8, -6, 0.78], [56.5, 853.5, 1991.5, 9.5, 56.5, 0.8]]){
     const Y = v => Y0 + 0.15 + (v + 6)*k;                                                        // 0.15 mm off the flange: no two faces in one plane
+    const top = L0 === 35
+      ? [sweepSeal(LEAF_SEAL, MG[0]-L0, (u,v,e) => [e ? MG[0] : L0 + u*sc, XT - u*sc, Y(v)]),
+         sweepSeal(LEAF_SEAL, ZH-MG[1], (u,v,e) => [e ? ZH - u*sc : MG[1], XT - u*sc, Y(v)])]
+      : [sweepSeal(LEAF_SEAL, ZH-L0, (u,v,e) => [e ? ZH - u*sc : L0 + u*sc, XT - u*sc, Y(v)])];   // top
     for (const g of [
       sweepSeal(LEAF_SEAL, XT-XB, (u,v,e) => [L0 + u*sc, e ? XT - u*sc : XB, Y(v)]),              // hinge edge
       sweepSeal(LEAF_SEAL, XT-XB, (u,v,e) => [ZH - u*sc, e ? XT - u*sc : XB, Y(v)]),              // lock edge
-      sweepSeal(LEAF_SEAL, ZH-L0, (u,v,e) => [e ? ZH - u*sc : L0 + u*sc, XT - u*sc, Y(v)]),      // top
+      ...top,
     ]){ const m = new THREE.Mesh(g, M.leafSeal); m.receiveShadow = m.castShadow = true; g0.add(m); }
   }
 }
+
+// magnet: a black strip in the gap of the outer contour, X 2000…2007.5 (the width of the seal), Y -5.85…-0.6 (under its crown),
+// 45 mm long. NO DRAWING: size assumed, as on Bionica Combo / Termix.
+{ const MZ = BUILD.magnet ?? 799; M.magnet = M.plug.clone();
+  const g = new THREE.Group(); g.userData.element = 'magnet'; LF.add(g);
+  g.add(cadBox(2000.1, 2007.4, -5.85, -0.6, MZ-22.5, MZ+22.5, M.magnet)); }
 
 // ---------- furniture of the «Queen» leaf: long handle, lock plates (not in the STEP) ----------
 // Site cards: «ручка вертикальна WALA», upper lever-tumbler lock Kale 257, lower cylinder lock Kale 252, night latch.
@@ -974,8 +1013,11 @@ if (BUILD.queen !== false){
   hardware.add(escutcheon(HX, 1.3322, -1, 'key', 0.062, 0.080, 'lock_upper'));
   hardware.add(escutcheon(HX, 1.1672, -1, 'turn', 0.050, 0.050, 'latch'));
   hardware.add(escutcheon(HX, 0.8962, -1, 'pz', 0.066, 0.080, 'lock_lower'));
-  hardware.add(pullHandle(HPX, 0.400, 1.600, +1, [0.500, 1.500], { arm:ARM }));
-  hardware.add(pullHandle(HPX, 0.400, 1.600, -1, [0.500, 1.500], { arm:ARM }));
+  // Client, 04.12 (№32 → every Frame model: «ручка як на Біоніка Комбо Queen»): no side arms; the bar stays where it was
+  // (axis Z 708) and its two legs run from the leaf to it at 45°, each foot 45 mm from the bar's axis towards the lock edge
+  // (Z 753), as the WalaQ45 of №03 (models/lp5-queen-bionica-combo/geometry.js, SLANT).
+  hardware.add(pullHandle(HPX + ARM, 0.400, 1.600, +1, [0.500, 1.500], { slant:0.045 }));
+  hardware.add(pullHandle(HPX + ARM, 0.400, 1.600, -1, [0.500, 1.500], { slant:0.045 }));
 }
 // lock faceplates on the lock edge of the leaf (Z 852.5…855.5, Y 11…39): their screw holes are open in the STEP
 // (Kale 252 and the night latch Ø8.4, Kale 257 Ø6.6; the lock plate stands behind them). Screw heads fill them.
@@ -1193,7 +1235,10 @@ const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 function onModel(gltf){
   const meshes = []; gltf.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
   for (const o of meshes){
-    const [grp, mat] = o.name.split('__');
+    let [grp, mat] = o.name.split('__');
+    // series / door-config.js `frameMerge: ['steel_raw', …]` (client, 04.12: «об'єднати з коробом, зробити в 1 колір»): the
+    // fixing ears, plates and clips of the frame are drawn, selected and captioned as the frame itself (powder_frame).
+    if (grp === 'frame' && (CFG.frameMerge || []).includes(mat)) mat = 'powder_frame';
     o.material = M[mat] || M.powder_dark;
     o.castShadow = mat !== 'glass'; o.receiveShadow = true;
     const world = o.matrixWorld.clone(); o.removeFromParent();

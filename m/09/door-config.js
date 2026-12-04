@@ -7,7 +7,7 @@ window.DOOR = {
   title: 'Vector Defender 3D',          // page title, name of the offline file, the model's name for screen readers
   series: 'defender',                  // shared/series-defender.js
   platform: 'defender-960',            // shared/platform-defender-960.js: fillings, seals, pins, strike plugs of the single-leaf Defender
-  build: { insert:[363.2, 596.8] },    // the guard plate of the facade insert, Z range: wool only behind it
+  build: { insert:[363.2, 596.8], seals:'leaf' },   // seals: both contours on the leaf, as №08 Pulse (client, 04.12: «правки такі ж як на моделі Pulse»; ущільнювач короба — «перенести», фото: стрілка з короба на полотно)    // the guard plate of the facade insert, Z range: wool only behind it
   colours: ['ral7021'],                // client, 26.11: one colour, RAL 7021
   // nominal size, mm: the camera frames the door from it; width/2 is the CAD centre line. bottom = lowest point of the frame
   // (CAD height, mm): the floor is put there. depth = CAD depth (mm) of the outer face of the leaf and of the inner face of the frame.
@@ -23,6 +23,7 @@ window.DOOR = {
 
   // Captions of this model's own products. A lock with its furniture is one element (geometry.js): body + plates.
   texts: {
+    leafSeal:      ['Два контури ущільнення на полотні', 'На сходинці торця полотна і на його внутрішньому фланці'],
     lampre:        { leaf:['Метал 1,5 мм', 'Зовнішній лист полотна, фарбування {color}'] },
     insert:        ['Декоративна вставка', 'Вертикальна ніша на всю висоту полотна, у кольорі дверей'],
     baffle:        ['Вертикальні баффели', 'П’ять чорних сталевих профілів 17×17 мм у ніші вставки'],

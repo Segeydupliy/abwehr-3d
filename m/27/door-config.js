@@ -27,6 +27,7 @@ window.DOOR = {
   // characteristics card, top right. null = filled with the selected colour's name
   info: { 'Модель':'554. Sunset', 'Комплектація':'Megapolis Kale', 'Зовні':null, 'Всередині':'Білий супермат', 'Замки':'Kale' },
   storageKey: 'sunset-kale-finish',       // localStorage key that remembers the chosen colour; unique per model
+  inStock: ['black_shagreen'],   // client, 04.12 (comments page): «Чорна шагрень в наявн решту під замовл»
 
   // Captions of this model's own products. A lock with its furniture is one element: body + plates.
   texts: {

@@ -22,6 +22,7 @@ window.DOOR = {
   // characteristics card, top right. null = filled with the selected colour's name
   info: { 'Модель':'527. Tower', 'Комплектація':'Termix', 'Покриття':'Lampre', 'Колір':null, 'Замки':'Кале' },
   storageKey: 'tower-finish',          // localStorage key that remembers the chosen colour; unique per model
+  inStock: ['anthracite', 'walnut'],   // client, 04.12 (comments page): «на кольори Антрацит та Венге темний додати примітку В наявності»
 
   // Captions of this model's own products. A lock with its furniture is one element (geometry.js): body + plates + handle.
   texts: {

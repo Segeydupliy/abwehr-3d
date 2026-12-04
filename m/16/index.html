@@ -101,8 +101,8 @@ canvas#c:active{cursor:grabbing}
 </div>
 
 <script src="../../assets/06690e71de-brand.js"></script>
-<script src="../../assets/129e8222c0-series.js"></script>
-<script src="door-config.js?v=fe7b6e73"></script>
+<script src="../../assets/28ce5e32d0-series.js"></script>
+<script src="door-config.js?v=6b34714f"></script>
 <script src="door-model.js?v=959337bf"></script>
 <script src="door-caps.js?v=949305f2"></script>
 <script src="../../assets/64f406e801-finish-tex.js"></script>
@@ -470,7 +470,9 @@ const DOOR_INFO = CFG.info;
 // Availability note of a colour, optional: finish field `stock` ('в наявності', 'під замовлення'), or — for a model that
 // takes its colours from the series — `finishStock: { <colour id>: '…' }` in its door-config.js. Shown in muted text under
 // the colour's name in the card and in the swatch's tooltip; a colour without it is shown as before.
-const stockOf = f => f.stock ?? (CFG.finishStock || {})[f.id];
+// `inStock: [<colour id>, …]` (client, 04.12: «… в наявності, решта під замовлення»): those colours are 'в наявності', every
+// other one 'під замовлення'.
+const stockOf = f => f.stock ?? (CFG.inStock ? (CFG.inStock.includes(f.id) ? 'в наявності' : 'під замовлення') : (CFG.finishStock || {})[f.id]);
 function renderSpec(){
   const f = FINISHES.find(x=>x.id===currentFinish) || FINISHES[0], st = stockOf(f);
   document.getElementById('spec').innerHTML = Object.entries(DOOR_INFO).map(([k,v]) => '<dt>'+k+'</dt><dd>'+(v ?? f.name + (st ? '<small>'+st+'</small>' : ''))+'</dd>').join('');
@@ -672,6 +674,13 @@ function skinPlate(Y0, Y1, o, orad, h, hrad, mat){
   return roundPlate(o, orad, h, hrad, Y1-Y0, (Z, X, t) => [(Z - CZ)/1000, X/1000, -(Y1 - t)/1000], mat);
 }
 const grow = ([a,b,c,d], k) => [a-k, b+k, c-k, d+k];
+// a through hole that the STEP part does not have (client, 04.12: «отвори під анкери, через які видно мінвату»), on a face
+// Z = Zf of the CAD that looks towards +Z (out = +1) or -Z (out = -1): centre (X, Y), radius r. What is seen through it —
+// the mineral wool right behind the 1…1.5 mm of steel — is drawn on the face, 0.05 mm proud of it.
+function seenHole(Zf, out, X, Y, r, mat){
+  const z = Zf + out*0.05, t = 0.1;
+  return facePlate(out > 0 ? z : z - t, out > 0 ? z + t : z, [X-r, X+r, Y-r, Y+r], r, null, 0, mat);
+}
 // profile (u, v) swept along a length L; map(u, v, isEnd) -> [Z, X, Y] mm places it and makes the mitres
 function sweepSeal(prof, L, map){
   const sh = new THREE.Shape(prof.outer.map(([u,v]) => new THREE.Vector2(u,v)));
@@ -850,6 +859,9 @@ const thermal = new THREE.Group(); frame.add(thermal);
   for (const [a,b] of SOCKETS){
     thermal.add(cadPrism(mirP(FR), x, a-2, M.wool_f)); thermal.add(cadPrism(mirP(notched(22.5, 53.5)), a-2, b+2, M.wool_f)); x = b+2;
     lining.add(cadBox(a-0.5, b+0.5, 24.0, 52.0, mirZ-41.1, mirZ-24.7, M.plug_in));
+    // client, 04.12 (№06 / №11, photo of the hinge post: «заглушки під анкери та антизрізи трохи не так»): the socket has a
+    // black plastic insert — a flange 3 mm round the opening, on the rebate wall (face Z mirZ-42.4)
+    lining.add(facePlate(mirZ - 42.4 - 0.8, mirZ - 42.4, grow([a, b, 24.5, 51.5], 3), 5, grow([a, b, 24.5, 51.5], -0.6), 1.4, M.plug));
   }
   thermal.add(cadPrism(mirP(FR), x, 1962, M.wool_f)); thermal.add(cadPrism(mirP(FR_TOP), 1962, 1980, M.wool_f));
 }
@@ -1062,7 +1074,10 @@ const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 function onModel(gltf){
   const meshes = []; gltf.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
   for (const o of meshes){
-    const [grp, mat] = o.name.split('__');
+    let [grp, mat] = o.name.split('__');
+    // series / door-config.js `frameMerge: ['steel_raw', …]` (client, 04.12: «об'єднати з коробом, зробити в 1 колір»): the
+    // fixing ears, plates and clips of the frame are drawn, selected and captioned as the frame itself (powder_frame).
+    if (grp === 'frame' && (CFG.frameMerge || []).includes(mat)) mat = 'powder_frame';
     o.material = M[mat] || M.powder_dark;
     o.castShadow = mat !== 'glass'; o.receiveShadow = true;
     const world = o.matrixWorld.clone(); o.removeFromParent();

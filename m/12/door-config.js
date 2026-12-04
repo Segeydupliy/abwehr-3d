@@ -25,6 +25,7 @@ window.DOOR = {
   // characteristics card, top right. null = filled with the selected colour's name
   info: { 'Модель':'443. Limana', 'Комплектація':'Megapolis Kale', 'Зовні':null, 'Всередині':'Білий супермат', 'Замки':'Kale' },
   storageKey: 'limana-finish',         // localStorage key that remembers the chosen colour; unique per model
+  inStock: ['quartz'],   // client, 04.12 (comments page): «кварцит в наявності - решта під замовлення»
 
   // Captions of this model's own products. A lock with its furniture is one element: body + plates.
   texts: {

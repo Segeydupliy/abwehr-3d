@@ -28,6 +28,7 @@ window.DOOR = {
   // characteristics card, top right. null = filled with the selected colour's name
   info: { 'Модель':'583. Selena', 'Комплектація':'Megapolis MG3', 'Зовні':null, 'Всередині':'Сірий шифер', 'Замки':'Securemme' },
   storageKey: 'selena-mg3-finish',         // localStorage key that remembers the chosen colour; unique per model
+  inStock: ['asphalt'],   // client, 04.12 (comments page): «Сірий шифер в наявн, решту під замовл» (Сірий шифер — колір всередині, він той самий з кожним кольором зовні: в наявності — модель у своєму кольорі)
 
   // Captions of this model's own products. A lock with its furniture is one element: body + plates.
   texts: {

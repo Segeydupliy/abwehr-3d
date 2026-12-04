@@ -35,6 +35,8 @@ window.DOOR = {
     // 1266: bolts at Y 32, faceplate Z 910.5)
     faceplate: { screw:[791, 806, 972, 987, 1058, 1098, 1168, 1183, 1349, 1364], bolt:[866, 889, 912, 1243, 1266, 1289], latch:[1078],
                  y:32, face:910.5, owner:[1040, 1120] },
+    magnet: 871,                       // client, 04.12: «магніт під ущільнювачем, який на лампре» — top of the leaf, 76 mm from the
+                                       // start of the Lampre contour at the lock edge (Z 947), as on Bionica Combo (Z 110 from Z 34)
     wallSide: 'open',                  // as every Termix model since 03.12 (client: like №28, the wool shows through the cut-outs)
   },
   // Colours: all five Lampre finishes of the series (no `colours`); the default one, `anthracite`, is the colour of the product
@@ -59,6 +61,8 @@ window.DOOR = {
   // Captions of this model's own products (product page p1571: «Характеристики»). A lock with its furniture is one element.
   texts: {
     lampre:           { leaf:['Метал Lampre 1 мм', 'Зовнішня накладка полотна з двох частин. Покриття: {color}'], frame:['Лиштва Lampre 90 мм', 'Утеплена пінополістиролом, прихований монтаж на кліпсах'] },
+    magnet:        ['Магніт', 'У першому контурі ущільнення (на Lampre) на верхньому торці полотна, замість частини ущільнювача: тримає полотно зачиненим'],
+    rail_caps:     ['Заглушки рейок', 'Чорні пластикові заглушки на верхніх торцях декоративних рейок'],
     rails:            ['Декоративні рейки', 'Дві вертикальні рейки в покритті Lampre на всю висоту полотна; над і під склом — темні напрямні панелі'],
     xps_rail:         ['Пінополістирол у рейках', 'Вставки всередині декоративних рейок'],
     overlay:          ['Внутрішня МДФ накладка 10 мм', 'Вологостійка, у вуличній плівці: Біла; біла вставка-рамка довкола скла'],

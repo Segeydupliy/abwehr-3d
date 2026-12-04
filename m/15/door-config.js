@@ -25,6 +25,7 @@ window.DOOR = {
   // characteristics card, top right. null = filled with the selected colour's name
   info: { 'Модель':'574. Valensia', 'Комплектація':'Megapolis MG3', 'Зовні':null, 'Всередині':'Слонова кістка супермат', 'Замки':'Securemme' },
   storageKey: 'valensia-finish',       // localStorage key that remembers the chosen colour; unique per model
+  inStock: ['titan'],   // client, 04.12 (comments page): «Тітан софттач в наявності, решту під замовл»
 
   // Captions of this model's own products. A lock with its furniture is one element: body + plates.
   texts: {

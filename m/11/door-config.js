@@ -24,6 +24,7 @@ window.DOOR = {
   // characteristics card, top right. null = filled with the selected colour's name
   info: { 'Модель':'593. Briona', 'Комплектація':'Megapolis MG3', 'Зовні':null, 'Всередині':'Білий супермат', 'Замки':'Kale' },
   storageKey: 'briona-finish',         // localStorage key that remembers the chosen colour; unique per model
+  inStock: ['dreamwood_dark'],   // client, 04.12 (comments page): «колір Дрім Вуд зробити 'В наявності' решту - під замовлення»
 
   // Captions of this model's own products. A lock with its furniture is one element: body + plates.
   texts: {

@@ -26,6 +26,7 @@ window.DOOR = {
   // characteristics card, top right. null = filled with the selected colour's name
   info: { 'Модель':'572. Riviera', 'Комплектація':'Megapolis Kale', 'Зовні':null, 'Всередині':'Спил дерева коньячного', 'Замки':'Kale' },
   storageKey: 'riviera-kale-finish',         // localStorage key that remembers the chosen colour; unique per model
+  inStock: ['cognac'],   // client, 04.12 (comments page): «спил дерева - в наявності, решта під замовлення»
 
   // Captions of this model's own products. A lock with its furniture is one element: body + plates.
   texts: {

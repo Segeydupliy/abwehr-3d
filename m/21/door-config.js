@@ -26,6 +26,7 @@ window.DOOR = {
   // characteristics card, top right. null = filled with the selected colour's name
   info: { 'Модель':'515. Stella', 'Комплектація':'Megapolis MG3', 'Зовні':null, 'Всередині':'Спил дерева коньячного', 'Замки':'Securemme' },
   storageKey: 'stella-mg3-finish',         // localStorage key that remembers the chosen colour; unique per model
+  inStock: ['cognac'],   // client, 04.12 (comments page): «Спил дерева коньячного в наявн решту під замовл»
 
   // Captions of this model's own products. A lock with its furniture is one element: body + plates.
   texts: {

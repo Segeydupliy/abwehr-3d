@@ -470,7 +470,9 @@ const DOOR_INFO = CFG.info;
 // Availability note of a colour, optional: finish field `stock` ('в наявності', 'під замовлення'), or — for a model that
 // takes its colours from the series — `finishStock: { <colour id>: '…' }` in its door-config.js. Shown in muted text under
 // the colour's name in the card and in the swatch's tooltip; a colour without it is shown as before.
-const stockOf = f => f.stock ?? (CFG.finishStock || {})[f.id];
+// `inStock: [<colour id>, …]` (client, 04.12: «… в наявності, решта під замовлення»): those colours are 'в наявності', every
+// other one 'під замовлення'.
+const stockOf = f => f.stock ?? (CFG.inStock ? (CFG.inStock.includes(f.id) ? 'в наявності' : 'під замовлення') : (CFG.finishStock || {})[f.id]);
 function renderSpec(){
   const f = FINISHES.find(x=>x.id===currentFinish) || FINISHES[0], st = stockOf(f);
   document.getElementById('spec').innerHTML = Object.entries(DOOR_INFO).map(([k,v]) => '<dt>'+k+'</dt><dd>'+(v ?? f.name + (st ? '<small>'+st+'</small>' : ''))+'</dd>').join('');
@@ -672,6 +674,13 @@ function skinPlate(Y0, Y1, o, orad, h, hrad, mat){
   return roundPlate(o, orad, h, hrad, Y1-Y0, (Z, X, t) => [(Z - CZ)/1000, X/1000, -(Y1 - t)/1000], mat);
 }
 const grow = ([a,b,c,d], k) => [a-k, b+k, c-k, d+k];
+// a through hole that the STEP part does not have (client, 04.12: «отвори під анкери, через які видно мінвату»), on a face
+// Z = Zf of the CAD that looks towards +Z (out = +1) or -Z (out = -1): centre (X, Y), radius r. What is seen through it —
+// the mineral wool right behind the 1…1.5 mm of steel — is drawn on the face, 0.05 mm proud of it.
+function seenHole(Zf, out, X, Y, r, mat){
+  const z = Zf + out*0.05, t = 0.1;
+  return facePlate(out > 0 ? z : z - t, out > 0 ? z + t : z, [X-r, X+r, Y-r, Y+r], r, null, 0, mat);
+}
 // profile (u, v) swept along a length L; map(u, v, isEnd) -> [Z, X, Y] mm places it and makes the mitres
 function sweepSeal(prof, L, map){
   const sh = new THREE.Shape(prof.outer.map(([u,v]) => new THREE.Vector2(u,v)));
@@ -745,7 +754,10 @@ hardware.add(escutcheon(HX, 0.897, -1, 'pz', 0.064, 0.084, 'lock_lower'));
 // Openings of the inner wall of each post: two sockets 22 x 27 of the anti-removal pins (X 310…332 and 1666…1688,
 // Y 25.5…52.5) and two round holes Ø20 (X 773 and 1225, Y 47) that get a plug.
 // On the wall side the wool stops at Z 3.9: a backing sheet closes both profiles there, see «wall side» below.
-const FR_FRONT = [[38.3,15.7],[22.2,15.7],[22.2,1.7],[3.9,1.7],[3.9,78.3],[38.3,78.3]];        // last edge = the inner wall
+// Client, 04.12 (№04, «Розріз»: «мінвата вилізла за текстури»): the wool ran out to Z 22.2 between Y 1.7 and 15.7, 0.2 mm
+// past the rebate face of the wall Z 20.5…22 (tools/cad/outline.py X 1567: wool-side face Z 20.5, bends R2 to Y 2.8 / 12.7):
+// a strip of wool stood on the steel down the whole post. Now it stops 0.2 mm inside that wall and follows its upper bend.
+const FR_FRONT = [[38.3,15.7],[23.3,15.7],[20.3,13.0],[20.3,1.7],[3.9,1.7],[3.9,78.3],[38.3,78.3]];        // last edge = the inner wall
 const notchF = (a, b) => FR_FRONT.concat([[38.3,b],[22.4,b],[22.4,a],[38.3,a]]);               // the wool steps back behind an opening
 const POST_HOLES = [ { r:[310, 332, 25.5, 52.5], pin:true }, { r:[763, 783, 37, 57], rad:10 }, { r:[1215, 1235, 37, 57], rad:10 }, { r:[1666, 1688, 25.5, 52.5], pin:true } ];
 const thermal = new THREE.Group(); frame.add(thermal);
@@ -1100,7 +1112,10 @@ const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 function onModel(gltf){
   const meshes = []; gltf.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
   for (const o of meshes){
-    const [grp, mat] = o.name.split('__');
+    let [grp, mat] = o.name.split('__');
+    // series / door-config.js `frameMerge: ['steel_raw', …]` (client, 04.12: «об'єднати з коробом, зробити в 1 колір»): the
+    // fixing ears, plates and clips of the frame are drawn, selected and captioned as the frame itself (powder_frame).
+    if (grp === 'frame' && (CFG.frameMerge || []).includes(mat)) mat = 'powder_frame';
     o.material = M[mat] || M.powder_dark;
     o.castShadow = mat !== 'glass'; o.receiveShadow = true;
     const world = o.matrixWorld.clone(); o.removeFromParent();
