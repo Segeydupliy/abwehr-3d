@@ -802,7 +802,10 @@ if (BUILD.anchorCaps !== false) { const caps = new THREE.Group(); caps.userData.
     caps.add(facePlate(60.0, 61.4, [X-12, X+12, 75, 99], 12, null, 0, M.plug));
   }
 }
-for (const X of [305, 995, 1685]){ thermal.add(seenHole(958.8, +1, X, 6, 5, M.wool_f)); thermal.add(seenHole(1.2, -1, X, 6, 5, M.wool_f)); }
+// Client, 04.12 15:04 (№01 → «так на всіх сегментах крім Термікс», photo: arrows from these holes to the other half):
+// the hole is the far end of the same through hole, in the REAR (anchor) profile, opposite the cap: on the plate
+// «Пластина_58х310» that closes its wall side there (face Z 958.8 / 1.2), at Y 87, Ø12. Until 15:04 it was on the ear.
+for (const X of [305, 995, 1685]){ thermal.add(seenHole(958.8, +1, X, 87, 6, M.wool_fi)); thermal.add(seenHole(1.2, -1, X, 87, 6, M.wool_fi)); }
 // lintel and threshold (same profiles lying down; plain boxes between the posts)
 thermal.add(cadBox(1991.5, 2012.2, -12.5, 50.0, 2, 958, M.wool_f));
 thermal.add(cadBox(1971.5, 2012.0, 56.0, 118.0, 2, 958, M.wool_fi));

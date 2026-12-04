@@ -810,8 +810,12 @@ const notched = (a, b) => FR.slice(0, 4).concat([[57.8,a],[41.0,a],[41.0,b],[57.
 // screw at `screw` [X, Y]; fl = width of the plug's flange, rm = side margin of the regulator plate (holes 2.8 mm apart).
 const B = (x0, y0) => ({ r:[x0, x0+25.2, y0, y0+25.2], rad:2, fl:1.3 });
 const STRIKES = [
-  { r:[821.0, 848.0, 26.5, 52.5], rad:2, latch:true, screw:[834.5, 61.0], rm:1.3 },   // latch of the lower lock: regulator, slot X 831…838, Y 55.3…66.7
+  // Client, 04.12 14:40 / 15:10 (№06, №07, screenshots: arrow from the regulator up to above the four plugs): the
+  // regulator stands ABOVE the four bolt plugs, X 961.4…988.4 (the STEP has no hole there: the plate covers the wall); the
+  // latch hole of the STEP below them (X 821…848) gets a plain plug.
+  { r:[821.0, 848.0, 26.5, 52.5], rad:2, fl:1.3 },
   B(849.9, 28.4), B(877.9, 28.4), B(905.9, 28.4), B(933.9, 28.4),                      // four bolts Ø18 of the lower lock
+  { r:[961.4, 988.4, 26.5, 52.5], rad:2, latch:true, screw:[974.9, 61.0], rm:1.3 },   // regulator
   B(1131.9, 28.4),                                                                     // night latch
   B(1329.9, 28.9), B(1357.9, 28.9), B(1385.9, 28.9), B(1413.9, 28.9), B(1441.9, 28.9), // five bolts Ø18 of the upper lock
 ];
